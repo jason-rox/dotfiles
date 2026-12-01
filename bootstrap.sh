@@ -321,12 +321,12 @@ step_github() {
 
   mkdir -p "$HOME/.ssh"
   chmod 700 "$HOME/.ssh"
-  [[ -f "$auth_key" ]] || ssh-keygen -t ed25519 -f "$auth_key" -N "" -C "$USER@$(hostname -s) git auth"
-  [[ -f "$sign_key" ]] || ssh-keygen -t ed25519 -f "$sign_key" -N "" -C "$USER@$(hostname -s) git signing"
+  [[ -f "$auth_key" ]] || ssh-keygen -t ed25519 -f "$auth_key" -C "$USER@$(hostname -s) git auth"
+  [[ -f "$sign_key" ]] || ssh-keygen -t ed25519 -f "$sign_key" -C "$USER@$(hostname -s) git signing"
   ssh-add --apple-use-keychain "$auth_key" 2>/dev/null || ssh-add "$auth_key"
 
   if gh auth status >/dev/null 2>&1; then
-    gh auth refresh -h github.com -s admin:public_key,admin:ssh_signing_key
+    gh auth status 2>&1 | grep -q admin:ssh_signing_key || gh auth refresh -h github.com -s admin:public_key,admin:ssh_signing_key
   else
     gh auth login -p ssh --skip-ssh-key -w -s admin:public_key,admin:ssh_signing_key
   fi
@@ -433,7 +433,7 @@ run_step() {
   case "$1" in
     preflight) step_preflight ;;
     homebrew) step_homebrew ;;
-    repo) step_repo "${BOOTSTRAP_STEPS[@]}" ;;
+    repo) step_repo "${BOOTSTRAP_STEPS[@]:BOOTSTRAP_INDEX+1}" ;;
     packages) step_packages ;;
     shell) step_shell ;;
     link) step_link ;;
@@ -453,7 +453,8 @@ main() {
   fi
   steps=("$@")
   BOOTSTRAP_STEPS=("${steps[@]}")
-  for step in "${steps[@]}"; do
+  for BOOTSTRAP_INDEX in "${!steps[@]}"; do
+    step="${steps[$BOOTSTRAP_INDEX]}"
     printf '\n==> %s\n' "$step"
     run_step "$step"
   done
