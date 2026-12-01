@@ -189,11 +189,11 @@ step_packages() {
 
   local manager
   manager="$(command -v Karabiner-VirtualHIDDevice-Manager 2>/dev/null || true)"
-  if [[ -z "$manager" && -x "/Library/Application Support/org.pqrs/Karabiner-VirtualHIDDevice/Manager/Karabiner-VirtualHIDDevice-Manager" ]]; then
-    manager="/Library/Application Support/org.pqrs/Karabiner-VirtualHIDDevice/Manager/Karabiner-VirtualHIDDevice-Manager"
+  if [[ -z "$manager" && -x "/Applications/.Karabiner-VirtualHIDDevice-Manager.app/Contents/MacOS/Karabiner-VirtualHIDDevice-Manager" ]]; then
+    manager="/Applications/.Karabiner-VirtualHIDDevice-Manager.app/Contents/MacOS/Karabiner-VirtualHIDDevice-Manager"
   fi
   if [[ -n "$manager" ]]; then
-    sudo "$manager" activate
+    "$manager" activate
   else
     printf 'warning: Karabiner-VirtualHIDDevice-Manager not found\n' >&2
   fi
