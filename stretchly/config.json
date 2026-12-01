@@ -1,0 +1,13 @@
+{
+  "microbreakDuration": 30000,
+  "microbreakInterval": 1200000,
+  "breakDuration": 180000,
+  "breakInterval": 4,
+  "fullscreen": true,
+  "ideas": false,
+  "silentNotifications": true,
+  "currentTimeInBreaks": true,
+  "openAtLogin": true,
+  "isFirstRun": false,
+  "_migratedOpenAtLogin": true
+}
