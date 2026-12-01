@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "shell": {
+    "setup_complete": true
+  },
+  "theme_mode": "terminal-dark",
+  "agent": {
+    "compaction_threshold_tokens": 225000,
+    "thinking": {},
+    "model": "fusion-claude-opus-5-5-high-sidekick-swe-2-1-medium",
+    "preferred_family_models": {
+      "fusion": "fusion-claude-opus-5-5-high-sidekick-swe-2-1-medium"
+    }
+  },
+  "pty_for_noninteractive_exec": true,
+  "permission_mode": "normal",
+  "include_gitignored_files": true,
+  "attribution": false,
+  "notify": "smart"
+}

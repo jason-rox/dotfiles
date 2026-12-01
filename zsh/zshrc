@@ -1,0 +1,40 @@
+source ~/zsh-defer/zsh-defer.plugin.zsh
+
+if type brew &>/dev/null; then
+  FPATH=$(brew --prefix)/share/zsh-completions:$FPATH
+
+  autoload -Uz compinit
+  compinit
+fi
+
+
+zsh-defer source "$HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+zsh-defer source "$HOMEBREW_PREFIX/opt/zsh-fast-syntax-highlighting/share/zsh-fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
+source "$HOMEBREW_PREFIX/share/zsh-autocomplete/zsh-autocomplete.plugin.zsh"
+
+
+
+eval "$(oh-my-posh init zsh)"
+zsh-defer eval "$(thefuck --alias)"
+zsh-defer eval "$(mcfly init zsh)"
+
+alias nvi=nvim
+alias ll="eza -l --color-scale=age --icons=always -aa --group-directories-first -H --smart-group -mUOZM --time-style iso --git --git-repos"
+
+# Typing '.' after a '..' word expands it to '../..', '../../..', etc., capped at $PWD's depth
+dot-to-parent() {
+  if [[ $LBUFFER =~ '(^|[[:space:]])((\.\./)*\.\.)$' ]]; then
+    (( (${#match[2]} + 1) / 3 < ${#${(s:/:)PWD}} )) && LBUFFER+=/..
+  else
+    zle self-insert
+  fi
+}
+zle -N dot-to-parent
+bindkey . dot-to-parent
+
+# Added by Devin
+export PATH="$HOME/.codeium/windsurf/bin:$PATH"
+
+HISTSIZE=100000
+SAVEHIST=100000
+setopt share_history hist_ignore_dups
