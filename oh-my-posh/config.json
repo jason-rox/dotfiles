@@ -1,0 +1,177 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "version": 4,
+  "final_space": true,
+  "async": true,
+  "shell_integration": true,
+  "palette": {
+    "fg": "#1a1b26",
+    "fg_light": "#c0caf5",
+    "blue": "#7aa2f7",
+    "green": "#9ece6a",
+    "yellow": "#e0af68",
+    "purple": "#bb9af7",
+    "orange": "#ff9e64",
+    "red": "#f7768e",
+    "grey": "#414868"
+  },
+  "blocks": [
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "segments": [
+        {
+          "type": "path",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "p:fg",
+          "background": "p:blue",
+          "template": " {{ .Path }} ",
+          "options": {
+            "style": "agnoster_short",
+            "max_depth": 3,
+            "mapped_locations_regex_expand": true,
+            "mapped_locations": {
+              "re:{{ .Env.HOME }}/code/([^/]+)": "$1"
+            }
+          }
+        },
+        {
+          "type": "git",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "p:fg",
+          "background": "p:green",
+          "background_templates": [
+            "{{ if or .Rebase .Merge .CherryPick .Revert }}p:orange{{ end }}",
+            "{{ if or (gt .Ahead 0) (gt .Behind 0) }}p:purple{{ end }}"
+          ],
+          "template": " {{ if .IsWorkTree }} {{ end }}{{ $ref := .Ref }}{{ if or .Detached (hasPrefix \"(\" .Ref) }}{{ $ref = .Hash }}{{ end }}{{ $o := index .Remotes \"origin\" }}{{ if $o }}{{ url .HEAD (printf \"%s/tree/%s\" (regexReplaceAll \"^(?:git@|ssh://git@|https://)github[.]com[:/](.+?)(?:[.]git)?/?$\" $o \"https://github.com/${1}\") $ref) }}{{ else }}{{ .HEAD }}{{ end }}{{ if .UpstreamGone }}{{ if .Upstream }} {{ else if not (or .Detached .Rebase) }} 󰭾{{ end }}{{ else }}{{ if gt .Ahead 0 }} ⇡{{ .Ahead }}{{ end }}{{ if gt .Behind 0 }} ⇣{{ .Behind }}{{ end }}{{ end }} ",
+          "options": {
+            "branch_icon": " ",
+            "branch_template": "{{ trunc 25 (regexReplaceAll \"^jason/\" .Branch \"🥷/\") }}",
+            "disable_with_jj": true
+          }
+        },
+        {
+          "type": "text",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "p:fg",
+          "background": "p:yellow",
+          "background_templates": [
+            "{{ if .Segments.Contains \"Git\" }}{{ with .Segments.Git }}{{ if gt (max .Working.Unmerged .Staging.Unmerged) 0 }}p:red{{ else if not (or .Working.Changed .Staging.Changed) }}p:grey{{ else if ge (add .Working.Modified .Working.Added .Working.Deleted .Working.Untracked .Staging.Added .Staging.Modified .Staging.Deleted) 25 }}p:orange{{ end }}{{ end }}{{ end }}"
+          ],
+          "foreground_templates": [
+            "{{ if .Segments.Contains \"Git\" }}{{ with .Segments.Git }}{{ if not (or .Working.Changed .Staging.Changed) }}p:fg_light{{ end }}{{ end }}{{ end }}"
+          ],
+          "template": "{{ $pwd := .AbsolutePWD }}{{ if .Segments.Contains \"Git\" }}{{ with .Segments.Git }}{{ $c := max .Working.Unmerged .Staging.Unmerged }}{{ $s := add .Staging.Added .Staging.Modified .Staging.Deleted }}{{ $m := add .Working.Modified .Working.Added }}{{ $dirty := or .Working.Changed .Staging.Changed }}{{ if or $dirty (gt .StashCount 0) }}{{ if gt $c 0 }}  {{ $c }}{{ end }}{{ if gt $s 0 }}  {{ $s }}{{ end }}{{ if gt $m 0 }}  {{ $m }}{{ end }}{{ if gt .Working.Deleted 0 }}  {{ .Working.Deleted }}{{ end }}{{ if gt .Working.Untracked 0 }} 󱀶 {{ .Working.Untracked }}{{ end }}{{ if $dirty }}{{ $d := cmd \"sh\" \"-c\" \"git --no-optional-locks -C \\\"$1\\\" rev-parse --verify HEAD >/dev/null 2>&1 && git --no-optional-locks -C \\\"$1\\\" diff --shortstat HEAD || true\" \"sh\" $pwd }}{{ $i := regexFind \"[1-9][0-9]* insertion\" $d | trimSuffix \" insertion\" }}{{ $x := regexFind \"[1-9][0-9]* deletion\" $d | trimSuffix \" deletion\" }}{{ if or $i $x }}  {{ if $i }}+{{ $i }}{{ end }}{{ if and $i $x }}/{{ end }}{{ if $x }}-{{ $x }}{{ end }}{{ end }}{{ end }}{{ if gt .StashCount 0 }}  {{ .StashCount }}{{ end }} {{ end }}{{ end }}{{ end }}"
+        },
+        {
+          "type": "jujutsu",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "p:fg",
+          "background": "p:green",
+          "template": "  <b>{{ .ChangeIDPrefix }}</b><d>{{ .ChangeIDRest }}</d>{{ if .ClosestBookmarks }}{{ $b := regexReplaceAll \"[*]?(@.*)?$\" (index (splitList \" \" .ClosestBookmarks) 0) \"\" }}  {{ $o := cmd \"sh\" \"-c\" \"git -C \\\"$1\\\" config --get remote.origin.url 2>/dev/null || true\" \"sh\" .AbsolutePWD }}{{ if $o }}{{ url (trunc 25 (regexReplaceAll \"^jason/\" $b \"🥷/\")) (printf \"%s/tree/%s\" (regexReplaceAll \"^(?:git@|ssh://git@|https://)github[.]com[:/](.+?)(?:[.]git)?/?$\" $o \"https://github.com/${1}\") $b) }}{{ else }}{{ trunc 25 (regexReplaceAll \"^jason/\" $b \"🥷/\") }}{{ end }}{{ if gt .AheadCount 0 }} ⇡{{ .AheadCount }}{{ end }}{{ end }} ",
+          "options": {
+            "change_id_min_len": 8
+          }
+        },
+        {
+          "type": "text",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "p:fg",
+          "background": "p:yellow",
+          "template": "{{ if .Segments.Contains \"Jujutsu\" }}{{ $st := cmd \"sh\" \"-c\" \"cd \\\"$1\\\" && jj --no-pager --color never status 2>/dev/null && jj --no-pager --color never --ignore-working-copy diff --stat 2>/dev/null | tail -n 1\" \"sh\" .AbsolutePWD }}{{ $c := len (regexFindAll \"[0-9]+-sided conflict\" $st -1) }}{{ $a := len (regexFindAll \"(?m)^[AC] \" $st -1) }}{{ $m := len (regexFindAll \"(?m)^M \" $st -1) }}{{ $d := len (regexFindAll \"(?m)^D \" $st -1) }}{{ $r := len (regexFindAll \"(?m)^R \" $st -1) }}{{ $u := len (regexFindAll \"(?m)^[?] \" $st -1) }}{{ $i := regexFind \"[1-9][0-9]* insertion\" $st | trimSuffix \" insertion\" }}{{ $x := regexFind \"[1-9][0-9]* deletion\" $st | trimSuffix \" deletion\" }}{{ $n := add $a $m $d $r }}{{ $nodesc := and (gt $n 0) (regexMatch \"(?m)^Working copy +[(]@[)] *:.*[(]no description set[)]\" $st) }}{{ if gt (add $c $n $u) 0 }}{{ if gt $c 0 }} <p:fg_light,p:red>  {{ $c }} </>{{ end }}{{ if gt $a 0 }}  {{ $a }}{{ end }}{{ if gt $m 0 }}  {{ $m }}{{ end }}{{ if gt $d 0 }}  {{ $d }}{{ end }}{{ if gt $r 0 }}  {{ $r }}{{ end }}{{ if gt $u 0 }} 󱀶 {{ $u }}{{ end }}{{ if or $i $x }}  {{ if $i }}+{{ $i }}{{ end }}{{ if and $i $x }}/{{ end }}{{ if $x }}-{{ $x }}{{ end }}{{ end }}{{ if $nodesc }} 󰷪{{ end }} {{ end }}{{ end }}"
+        }
+      ]
+    },
+    {
+      "type": "rprompt",
+      "segments": [
+        {
+          "type": "python",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "invert_powerline": true,
+          "foreground": "p:fg",
+          "background": "p:yellow",
+          "template": "  {{ .Venv }} {{ .Major }}.{{ .Minor }} ",
+          "options": {
+            "display_mode": "environment",
+            "fetch_virtual_env": true
+          }
+        },
+        {
+          "type": "aws",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "invert_powerline": true,
+          "foreground": "p:fg",
+          "background": "p:orange",
+          "background_templates": [
+            "{{ if contains \"prod\" .Profile }}p:red{{ end }}"
+          ],
+          "template": "  {{ .Profile }}{{ if .RegionAlias }} {{ .RegionAlias }}{{ end }} ",
+          "options": {
+            "display_default": false
+          }
+        },
+        {
+          "type": "kubectl",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "invert_powerline": true,
+          "foreground": "p:fg",
+          "background": "p:blue",
+          "background_templates": [
+            "{{ if contains \"prod\" .Context }}p:red{{ end }}"
+          ],
+          "include_folders": [
+            "~/code/[^/]+-(deploy|infrastructure)(/.*)?"
+          ],
+          "template": " 󱃾 {{ base .Context }}{{ if .Namespace }}/{{ .Namespace }}{{ end }} ",
+          "options": {
+            "parse_kubeconfig": true
+          }
+        },
+        {
+          "type": "executiontime",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "invert_powerline": true,
+          "foreground": "p:fg_light",
+          "background": "p:grey",
+          "template": "  {{ $r := float64 (printf \"%.3g\" (divf .Ms 1000)) }}{{ $u := \"s\" }}{{ $d := 1.0 }}{{ if ge $r 1e9 }}{{ $u = \"Gs\" }}{{ $d = 1e9 }}{{ else if ge $r 1e6 }}{{ $u = \"Ms\" }}{{ $d = 1e6 }}{{ else if ge $r 1e3 }}{{ $u = \"ks\" }}{{ $d = 1e3 }}{{ else if ge $r 1.0 }}{{ else if ge $r 1e-3 }}{{ $u = \"ms\" }}{{ $d = 1e-3 }}{{ else if ge $r 1e-6 }}{{ $u = \"μs\" }}{{ $d = 1e-6 }}{{ else if gt $r 0.0 }}{{ $u = \"ns\" }}{{ $d = 1e-9 }}{{ end }}{{ printf \"%.3g\" (divf $r $d) }}{{ $u }} ",
+          "options": {
+            "always_enabled": true
+          }
+        },
+        {
+          "type": "status",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "invert_powerline": true,
+          "foreground": "p:fg",
+          "background": "p:red",
+          "template": "{{ if .Executed }}  {{ .String }} {{ end }}"
+        }
+      ]
+    }
+  ],
+  "transient_prompt": {
+    "background": "transparent",
+    "foreground": "p:blue",
+    "foreground_templates": [
+      "{{ if gt .Code 0 }}p:red{{ end }}"
+    ],
+    "template": "❯ "
+  },
+  "secondary_prompt": {
+    "background": "transparent",
+    "foreground": "p:blue",
+    "template": "❯❯ "
+  }
+}
