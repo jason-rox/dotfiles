@@ -245,6 +245,19 @@ install_file() {
   return 0
 }
 
+generate_allowed_signers() {
+  local key="$HOME/.ssh/id_ed25519_git_sign.pub" desired email
+  [[ -f "$key" ]] || return 0
+  email="$(git config --global user.email || true)"
+  if [[ -z "$email" ]]; then
+    printf 'allowed signers skipped: set git user.email, then rerun bootstrap.sh link\n'
+    return 0
+  fi
+  desired="$(mktemp "${TMPDIR:-/tmp}/allowed_signers.XXXXXX")"
+  printf '%s namespaces="git" %s\n' "$email" "$(awk '{print $1 " " $2}' "$key")" >"$desired"
+  install_file "$desired" "$HOME/.ssh/allowed_signers"
+}
+
 generate_gitconfig() {
   local dest="$HOME/.gitconfig" desired key value
   desired="$(mktemp "${TMPDIR:-/tmp}/gitconfig.XXXXXX")"
@@ -253,6 +266,8 @@ generate_gitconfig() {
 	path = ~/dotfiles/git/gitconfig
 [user]
 	signingkey = $HOME/.ssh/id_ed25519_git_sign.pub
+[gpg "ssh"]
+	allowedSignersFile = $HOME/.ssh/allowed_signers
 EOF_GITCONFIG
   for key in user.name user.email; do
     value="$(git config --file "$dest" "$key" 2>/dev/null || true)"
@@ -260,6 +275,7 @@ EOF_GITCONFIG
   done
 
   install_file "$desired" "$dest"
+  generate_allowed_signers
 }
 
 merge_stretchly() {
@@ -724,6 +740,7 @@ step_github() {
   chmod 700 "$HOME/.ssh"
   [[ -f "$auth_key" ]] || ssh-keygen -t ed25519 -f "$auth_key" -C "$USER@$(hostname -s) git auth"
   [[ -f "$sign_key" ]] || ssh-keygen -t ed25519 -f "$sign_key" -C "$USER@$(hostname -s) git signing"
+  generate_allowed_signers
   ssh-add --apple-use-keychain "$auth_key" 2>/dev/null || ssh-add "$auth_key"
 
   if gh auth status >/dev/null 2>&1; then
