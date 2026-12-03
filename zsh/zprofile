@@ -2,3 +2,4 @@ typeset -U path PATH
 eval "$(/opt/homebrew/bin/brew shellenv zsh)"
 
 export PATH="$HOME/.local/bin:$PATH"
+export GROK_CLAUDE_RULES_ENABLED=false
