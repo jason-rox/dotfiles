@@ -290,6 +290,7 @@ step_link() {
   chmod 700 "$HOME/.ssh"
   link_path "$DOTFILES/ssh/config" "$HOME/.ssh/config"
   link_path "$DOTFILES/karabiner" "$HOME/.config/karabiner"
+  link_path "$DOTFILES/oh-my-posh/config.json" "$HOME/.config/oh-my-posh.json"
   copy_if_absent "$DOTFILES/devin/config.json" "$HOME/.config/devin/config.json"
   generate_gitconfig
   merge_stretchly

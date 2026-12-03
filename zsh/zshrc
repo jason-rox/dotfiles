@@ -13,8 +13,8 @@ zsh-defer source "$HOMEBREW_PREFIX/opt/zsh-fast-syntax-highlighting/share/zsh-fa
 source "$HOMEBREW_PREFIX/share/zsh-autocomplete/zsh-autocomplete.plugin.zsh"
 
 
-
-eval "$(oh-my-posh init zsh)"
+ZLE_RPROMPT_INDENT=0
+eval "$(oh-my-posh --config "$HOME/.config/oh-my-posh.json" init zsh)"
 zsh-defer eval "$(thefuck --alias)"
 zsh-defer eval "$(mcfly init zsh)"
 
