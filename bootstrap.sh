@@ -19,7 +19,7 @@ usage() {
   cat <<'USAGE'
 usage: bootstrap.sh [step ...]
 
-steps: preflight homebrew repo packages shell link ghostty github fonts dnscrypt summary
+steps: preflight homebrew repo packages shell link ghostty github fonts dnscrypt daily summary
 
 Set DOTFILES_REPO to the clone URL when piping this script to bash.
 USAGE
@@ -99,6 +99,13 @@ trusted_casks() {
   }' "$DOTFILES/Brewfile"
 }
 
+trusted_cask_apps() {
+  local cask
+  while IFS= read -r cask; do
+    brew info --cask --json=v2 "$cask" | /usr/bin/jq -r '.casks[0].artifacts[] | select(has("app")) | .app[0]'
+  done < <(trusted_casks)
+}
+
 remove_quarantine_for_apps() {
   local apps_dir="${1:-/Applications}"
   shift 2>/dev/null || true
@@ -110,7 +117,7 @@ remove_quarantine_for_apps() {
     if ! spctl -a -t exec "$app_path" >/dev/null 2>&1 && \
       xattr -p com.apple.quarantine "$app_path" >/dev/null 2>&1; then
       if ! xattr -dr com.apple.quarantine "$app_path" 2>/dev/null; then
-        sudo xattr -dr com.apple.quarantine "$app_path"
+        sudo xattr -dr com.apple.quarantine "$app_path" || return
       fi
       printf 'removed quarantine: %s\n' "$app_path"
     fi
@@ -176,13 +183,11 @@ step_packages() {
   brew bundle --file "$DOTFILES/Brewfile"
   chmod go-w /opt/homebrew/share /opt/homebrew/share/zsh/site-functions
 
-  local cask app
+  local app
   local apps=()
-  while IFS= read -r cask; do
-    while IFS= read -r app; do
-      [[ -n "$app" ]] && apps+=("$app")
-    done < <(brew info --cask --json=v2 "$cask" | /usr/bin/jq -r '.casks[0].artifacts[] | select(has("app")) | .app[0]')
-  done < <(trusted_casks)
+  while IFS= read -r app; do
+    [[ -n "$app" ]] && apps+=("$app")
+  done < <(trusted_cask_apps)
   if ((${#apps[@]} > 0)); then
     remove_quarantine_for_apps /Applications "${apps[@]}"
   fi
@@ -416,6 +421,50 @@ step_dnscrypt() {
   printf 'warning: dnscrypt-proxy did not answer on 127.0.0.1; leaving Wi-Fi DNS unchanged\n' >&2
 }
 
+step_daily() {
+  local label="local.daily-update"
+  local dest="$HOME/Library/LaunchAgents/$label.plist"
+  local domain tmp
+  domain="gui/$(id -u)"
+
+  tmp="$(mktemp "${TMPDIR:-/tmp}/daily-update-plist.XXXXXX")"
+  cat >"$tmp" <<EOF_PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>$label</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$DOTFILES/bin/daily-update</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>9</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+</dict>
+</plist>
+EOF_PLIST
+
+  if [[ -f "$dest" ]] && cmp -s "$tmp" "$dest" && launchctl print "$domain/$label" &>/dev/null; then
+    rm -f "$tmp"
+    printf 'already loaded: %s\n' "$label"
+    return 0
+  fi
+  mkdir -p "$(dirname "$dest")"
+  cat "$tmp" >"$dest"
+  rm -f "$tmp"
+  launchctl bootout "$domain/$label" 2>/dev/null || true
+  launchctl bootstrap "$domain" "$dest"
+  printf 'loaded: %s\n' "$label"
+}
+
 step_summary() {
   cat <<'SUMMARY'
 Manual follow-ups:
@@ -426,6 +475,10 @@ Manual follow-ups:
 - Log in to devin, claude, codex, aws and Devin Desktop.
 - Quit Stretchly before running brew upgrade, then rerun:
   ~/dotfiles/bootstrap.sh packages
+- When macOS asks, allow daily-update App Management (cask upgrades) and
+  permission to control apps (quitting them before upgrade).
+- Allow notifications for Script Editor; daily-update notifications appear
+  under it.
 SUMMARY
 }
 
@@ -441,6 +494,7 @@ run_step() {
     github) step_github ;;
     fonts) step_fonts ;;
     dnscrypt) step_dnscrypt ;;
+    daily) step_daily ;;
     summary) step_summary ;;
     *) usage >&2; die "unknown step: $1" ;;
   esac
@@ -449,7 +503,7 @@ run_step() {
 main() {
   local steps step
   if (($# == 0)); then
-    set -- preflight homebrew repo packages shell link ghostty github fonts dnscrypt summary
+    set -- preflight homebrew repo packages shell link ghostty github fonts dnscrypt daily summary
   fi
   steps=("$@")
   BOOTSTRAP_STEPS=("${steps[@]}")

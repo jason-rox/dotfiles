@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd -P)/bootstrap.sh"
+
+STAMP="$HOME/.local/state/daily-update/last-slot"
+CODE_DIR="$HOME/code"
+problems=""
+
+note() {
+  problems="${problems:+$problems; }$*"
+}
+
+current_slot() {
+  local now="${1:-$(date +%s)}" today_nine
+  today_nine="$(date -j -f '%Y-%m-%d %H:%M:%S' "$(date -j -r "$now" +%Y-%m-%d) 09:00:00" +%s)"
+  if ((now < today_nine)); then
+    date -j -v-1d -f '%Y-%m-%d %H:%M:%S' "$(date -j -r "$now" +%Y-%m-%d) 09:00:00" +%s
+  else
+    printf '%s\n' "$today_nine"
+  fi
+}
+
+sync_main() {
+  local repo="$1" name wt
+  name="$(basename "$repo")"
+
+  [[ -e "$repo/.git" ]] || return 0
+  git -C "$repo" remote get-url origin &>/dev/null || return 0
+  if ! git -C "$repo" fetch --quiet origin; then
+    note "$name: fetch failed"
+    return 0
+  fi
+  git -C "$repo" show-ref --verify --quiet refs/heads/main || return 0
+  git -C "$repo" show-ref --verify --quiet refs/remotes/origin/main || return 0
+  if [[ "$(git -C "$repo" rev-parse main)" == "$(git -C "$repo" rev-parse origin/main)" ]]; then
+    return 0
+  fi
+  if ! git -C "$repo" merge-base --is-ancestor main origin/main; then
+    note "$name: main has diverged from origin/main"
+    return 0
+  fi
+
+  wt=""
+  wt="$(git -C "$repo" worktree list --porcelain | awk '/^worktree /{p=substr($0,10)} $0=="branch refs/heads/main"{print p}')" || wt=""
+  if [[ -n "$wt" ]]; then
+    if ! git -C "$wt" merge --ff-only --quiet origin/main; then
+      note "$name: local changes block fast-forward of main"
+    fi
+  else
+    if ! git -C "$repo" fetch --quiet . refs/remotes/origin/main:refs/heads/main; then
+      note "$name: couldn't update main"
+    fi
+  fi
+}
+
+upgrade_brew() {
+  eval "$(/opt/homebrew/bin/brew shellenv bash)"
+  export HOMEBREW_NO_ASK=1 HOMEBREW_NO_UPGRADE_AUTO_UPDATES_CASKS=1 HOMEBREW_NO_ENV_HINTS=1
+
+  local app
+  local apps=()
+  local running=()
+  while IFS= read -r app; do
+    [[ -n "$app" ]] && apps+=("$app")
+  done < <(trusted_cask_apps)
+
+  for app in ${apps[@]+"${apps[@]}"}; do
+    if pgrep -qf "/Applications/$app/Contents/MacOS/"; then
+      running+=("$app")
+    fi
+  done
+
+  if brew update; then
+    brew upgrade || note "brew upgrade failed"
+  else
+    note "brew update failed"
+  fi
+
+  if ((${#apps[@]} > 0)); then
+    if ! remove_quarantine_for_apps /Applications ${apps[@]+"${apps[@]}"}; then
+      note "couldn't remove quarantine from trusted casks"
+    fi
+  fi
+
+  for app in ${running[@]+"${running[@]}"}; do
+    if ! pgrep -qf "/Applications/$app/Contents/MacOS/"; then
+      open -g "/Applications/$app" || note "couldn't relaunch $app"
+    fi
+  done
+}
+
+daily_update() {
+  export GIT_TERMINAL_PROMPT=0
+  export GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=15'
+
+  local slot last repo
+  slot="$(current_slot)"
+  last="$(cat "$STAMP" 2>/dev/null || echo 0)"
+  if [[ "${1:-}" != "--force" ]] && ((last >= slot)); then
+    return 0
+  fi
+
+  until curl -fsS -o /dev/null --max-time 10 https://github.com &>/dev/null; do
+    sleep 60
+  done
+
+  slot="$(current_slot)"
+  upgrade_brew
+  for repo in "$CODE_DIR"/*/; do
+    sync_main "${repo%/}"
+  done
+
+  mkdir -p "$(dirname "$STAMP")"
+  printf '%s\n' "$slot" >"$STAMP"
+
+  if [[ -n "$problems" ]]; then
+    osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "daily-update"' -e 'end run' "$problems"
+  fi
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  daily_update "$@"
+fi
