@@ -19,7 +19,7 @@ usage() {
   cat <<'USAGE'
 usage: bootstrap.sh [step ...]
 
-steps: preflight homebrew repo packages shell link ghostty github fonts dnscrypt daily summary
+steps: preflight homebrew repo packages shell link agents ghostty github fonts dnscrypt daily summary
 
 Set DOTFILES_REPO to the clone URL when piping this script to bash.
 USAGE
@@ -223,8 +223,30 @@ copy_if_absent() {
   fi
 }
 
+install_file() {
+  local tmp="$1" dest="$2" backup_ts
+  mkdir -p "$(dirname "$dest")"
+
+  if [[ -f "$dest" ]] && cmp -s "$tmp" "$dest"; then
+    rm -f "$tmp"
+    printf 'already generated: %s\n' "$dest"
+    INSTALL_FILE_CHANGED=0
+    return 0
+  fi
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    backup_ts="$(date +%Y%m%d%H%M%S)"
+    mv "$dest" "$dest.bak.$backup_ts"
+    printf 'backed up: %s -> %s.bak.%s\n' "$dest" "$dest" "$backup_ts"
+  fi
+  cat "$tmp" >"$dest"
+  rm -f "$tmp"
+  printf 'generated: %s\n' "$dest"
+  INSTALL_FILE_CHANGED=1
+  return 0
+}
+
 generate_gitconfig() {
-  local dest="$HOME/.gitconfig" desired backup_ts key value
+  local dest="$HOME/.gitconfig" desired key value
   desired="$(mktemp "${TMPDIR:-/tmp}/gitconfig.XXXXXX")"
   cat >"$desired" <<EOF_GITCONFIG
 [include]
@@ -237,19 +259,7 @@ EOF_GITCONFIG
     [[ -z "$value" ]] || git config --file "$desired" "$key" "$value"
   done
 
-  if [[ -f "$dest" ]] && cmp -s "$desired" "$dest"; then
-    rm -f "$desired"
-    printf 'already generated: %s\n' "$dest"
-    return 0
-  fi
-  if [[ -e "$dest" || -L "$dest" ]]; then
-    backup_ts="$(date +%Y%m%d%H%M%S)"
-    mv "$dest" "$dest.bak.$backup_ts"
-    printf 'backed up: %s -> %s.bak.%s\n' "$dest" "$dest" "$backup_ts"
-  fi
-  cat "$desired" >"$dest"
-  rm -f "$desired"
-  printf 'generated: %s\n' "$dest"
+  install_file "$desired" "$dest"
 }
 
 merge_stretchly() {
@@ -294,6 +304,391 @@ step_link() {
   copy_if_absent "$DOTFILES/devin/config.json" "$HOME/.config/devin/config.json"
   generate_gitconfig
   merge_stretchly
+}
+
+render_agents_md() {
+  local harness="$1" minus_harness="${2:-}"
+  local tools="$DOTFILES/agents/tools.tsv"
+  local template="$DOTFILES/agents/AGENTS.template.md"
+
+  /usr/bin/awk \
+    -v harness="$harness" \
+    -v minus_harness="$minus_harness" \
+    -v toolsfile="$tools" \
+    -v templatefile="$template" '
+function toolfail(message) {
+  printf "%s:1: %s\n", toolsfile, message > "/dev/stderr"
+  failed = 1
+  exit 1
+}
+function fail(message) {
+  printf "%s:%d: %s\n", templatefile, FNR, message > "/dev/stderr"
+  failed = 1
+  exit 1
+}
+function scan_line(line,    out, rest, pos, end, token, value) {
+  out = ""
+  rest = line
+  while ((pos = index(rest, "{{")) > 0) {
+    end = index(substr(rest, pos + 2), "}}")
+    if (end == 0) {
+      out = out rest
+      rest = ""
+      break
+    }
+    token = substr(rest, pos + 2, end - 1)
+    if (!(token in tokens)) {
+      fail("unknown token {{" token "}}")
+    }
+    value = values[token, harness]
+    if (emit && value == "-") {
+      fail("token {{" token "}} has no " harness " value on an emitted line")
+    }
+    out = out substr(rest, 1, pos - 1) value
+    rest = substr(rest, pos + end + 3)
+  }
+  return out rest
+}
+function leading_spaces(line,    pos) {
+  pos = 1
+  while (substr(line, pos, 1) == " ") {
+    pos++
+  }
+  return pos - 1
+}
+function backtick_run_length(line, pos,    len) {
+  len = 0
+  while (substr(line, pos + len, 1) == "`") {
+    len++
+  }
+  return len
+}
+function find_backtick_run(line, start, wanted,    pos, len) {
+  for (pos = start; pos <= length(line); pos++) {
+    if (substr(line, pos, 1) != "`") {
+      continue
+    }
+    len = backtick_run_length(line, pos)
+    if (len == wanted) {
+      return pos
+    }
+    pos += len - 1
+  }
+  return 0
+}
+function fence_opens(line,    spaces, pos, char, len) {
+  spaces = leading_spaces(line)
+  if (spaces > 3) {
+    return 0
+  }
+  pos = spaces + 1
+  char = substr(line, pos, 1)
+  if (char != "`" && char != "~") {
+    return 0
+  }
+  len = 0
+  while (substr(line, pos + len, 1) == char) {
+    len++
+  }
+  if (len < 3) {
+    return 0
+  }
+  opened_fence_char = char
+  opened_fence_len = len
+  return 1
+}
+function fence_closes(line,    spaces, pos, len, rest) {
+  spaces = leading_spaces(line)
+  if (spaces > 3) {
+    return 0
+  }
+  pos = spaces + 1
+  if (substr(line, pos, 1) != fence_char) {
+    return 0
+  }
+  len = 0
+  while (substr(line, pos + len, 1) == fence_char) {
+    len++
+  }
+  if (len < fence_len) {
+    return 0
+  }
+  rest = substr(line, pos + len)
+  return rest ~ /^[ \t]*$/
+}
+function strip_comments(line,    out, rest, comment_pos, tick_pos, tick_len, close_pos) {
+  out = ""
+  rest = line
+  stripped_any = in_comment
+  while (rest != "") {
+    if (in_comment) {
+      close_pos = index(rest, "-->")
+      if (close_pos == 0) {
+        rest = ""
+        stripped_any = 1
+        break
+      }
+      rest = substr(rest, close_pos + 3)
+      in_comment = 0
+      stripped_any = 1
+      continue
+    }
+
+    comment_pos = index(rest, "<!--")
+    tick_pos = index(rest, "`")
+    if (comment_pos == 0 && tick_pos == 0) {
+      out = out rest
+      rest = ""
+      break
+    }
+    if (tick_pos > 0 && (comment_pos == 0 || tick_pos < comment_pos)) {
+      tick_len = backtick_run_length(rest, tick_pos)
+      close_pos = find_backtick_run(rest, tick_pos + tick_len, tick_len)
+      if (close_pos > 0) {
+        out = out substr(rest, 1, close_pos + tick_len - 1)
+        rest = substr(rest, close_pos + tick_len)
+      } else {
+        out = out substr(rest, 1, tick_pos + tick_len - 1)
+        rest = substr(rest, tick_pos + tick_len)
+      }
+      continue
+    }
+
+    out = out substr(rest, 1, comment_pos - 1)
+    in_comment = 1
+    comment_open_line = FNR
+    rest = substr(rest, comment_pos + 4)
+    stripped_any = 1
+  }
+  return out
+}
+FILENAME == toolsfile {
+  if (FNR == 1) {
+    for (i = 2; i <= NF; i++) {
+      harness_column[$i] = i
+    }
+    if (!(harness in harness_column)) {
+      toolfail("unknown harness " harness)
+    }
+    if (minus_harness != "" && !(minus_harness in harness_column)) {
+      toolfail("unknown minus-harness " minus_harness)
+    }
+    next
+  }
+  if (NF > 1) {
+    tokens[$1] = 1
+    for (name in harness_column) {
+      values[$1, name] = $(harness_column[name])
+    }
+  }
+  next
+}
+{
+  template_line = FNR
+  line = $0
+  marker = ""
+
+  if (!in_comment) {
+    if (index(line, "<!-- @if ") == 1 && substr(line, length(line) - 3) == " -->") {
+      marker = "if"
+      inner = substr(line, 10, length(line) - 13)
+    } else if (index(line, "<!-- @unless ") == 1 && substr(line, length(line) - 3) == " -->") {
+      marker = "unless"
+      inner = substr(line, 14, length(line) - 17)
+    }
+    if (marker != "" && inner ~ /^[A-Za-z0-9_-]+( [A-Za-z0-9_-]+)*$/) {
+      if (depth != 0) {
+        fail("nested @if or @unless")
+      }
+      depth = 1
+      in_else = 0
+      selected_main = (marker == "unless")
+      selected_minus = (marker == "unless")
+      count = split(inner, names, " ")
+      for (i = 1; i <= count; i++) {
+        if (!(names[i] in harness_column)) {
+          fail("@" marker " names unknown harness " names[i])
+        }
+        if (names[i] == harness) {
+          selected_main = (marker == "if")
+        }
+        if (names[i] == minus_harness) {
+          selected_minus = (marker == "if")
+        }
+      }
+      next
+    }
+
+    if (line == "<!-- @else -->") {
+      if (depth == 0) {
+        fail("@else without @if or @unless")
+      }
+      if (in_else) {
+        fail("duplicate @else")
+      }
+      in_else = 1
+      selected_main = !selected_main
+      selected_minus = !selected_minus
+      next
+    }
+
+    if (line == "<!-- @endif -->") {
+      if (depth == 0) {
+        fail("@endif without @if or @unless")
+      }
+      depth = 0
+      selected_main = 0
+      selected_minus = 0
+      in_else = 0
+      next
+    }
+  }
+
+  stripped_any = 0
+  if (in_fence) {
+    if (fence_closes(line)) {
+      in_fence = 0
+    }
+  } else if (!in_comment && fence_opens(line)) {
+    in_fence = 1
+    fence_char = opened_fence_char
+    fence_len = opened_fence_len
+  } else {
+    line = strip_comments(line)
+  }
+  if (stripped_any) {
+    sub(/[ \t]+$/, "", line)
+    if (line ~ /^[ \t]*$/) {
+      next
+    }
+  }
+
+  if (minus_harness == "") {
+    emit = (depth == 0 || selected_main)
+  } else {
+    emit = (depth != 0 && selected_main && !selected_minus)
+  }
+  rendered = scan_line(line)
+  if (emit) {
+    if (rendered ~ /^[ \t]*$/) {
+      pending_blank = emitted_any
+    } else {
+      if (pending_blank || (gap && emitted_any)) {
+        print ""
+      }
+      print rendered
+      emitted_any = 1
+      pending_blank = 0
+      gap = 0
+    }
+  } else if (minus_harness != "" && emitted_any) {
+    gap = 1
+  }
+}
+END {
+  if (!failed && in_comment) {
+    printf "%s:%d: EOF inside HTML comment\n", templatefile, comment_open_line > "/dev/stderr"
+    exit 1
+  }
+  if (!failed && depth != 0) {
+    printf "%s:%d: EOF inside @if or @unless block\n", templatefile, template_line > "/dev/stderr"
+    exit 1
+  }
+}
+' "$tools" "$template"
+}
+
+install_rendered_agents() {
+  local harness="$1" dest="$2" minus_harness="${3:-}" tmp last
+  tmp="$(mktemp "${TMPDIR:-/tmp}/agents-md.XXXXXX")"
+  if ! render_agents_md "$harness" "$minus_harness" >"$tmp"; then
+    rm -f "$tmp"
+    die "failed to render agents/AGENTS.template.md for $harness"
+  fi
+  last="$HOME/.local/state/dotfiles/agents/$harness.md"
+  if [[ -f "$dest" && ! -L "$dest" && -e "$last" ]] && cmp -s "$dest" "$last" && ! cmp -s "$tmp" "$dest"; then
+    rm -f "$dest"
+  fi
+  install_file "$tmp" "$dest"
+  mkdir -p "$(dirname "$last")"
+  cp "$dest" "$last"
+  if ((INSTALL_FILE_CHANGED)); then
+    AGENTS_CHANGED+=("$harness")
+  fi
+}
+
+install_devin_plugin() {
+  local origin source plugin_list
+
+  if ! command -v devin >/dev/null 2>&1; then
+    printf 'devin plugin skipped: devin CLI is not installed\n'
+    return 0
+  fi
+  if ! devin auth status >/dev/null 2>&1; then
+    printf 'devin plugin skipped: devin CLI is not signed in\n'
+    return 0
+  fi
+  plugin_list="$(devin plugins list 2>/dev/null || true)"
+  if grep -q 'dotfiles-agents' <<<"$plugin_list"; then
+    printf 'devin plugin skipped: dotfiles-agents is already installed\n'
+    return 0
+  fi
+  if ! git -C "$DOTFILES" cat-file -e origin/main:agents/devin-plugin/AGENTS.md 2>/dev/null; then
+    printf 'devin plugin skipped: push agents/devin-plugin to GitHub first, then rerun\n'
+    return 0
+  fi
+  origin="$(git -C "$DOTFILES" remote get-url origin 2>/dev/null || true)"
+  if [[ ! "$origin" =~ github\.com[:/]([^/]+/[^/]+)$ ]]; then
+    printf 'devin plugin skipped: origin is not a GitHub repository\n'
+    return 0
+  fi
+  source="${BASH_REMATCH[1]%.git}#agents/devin-plugin"
+  if devin plugins install -y "$source"; then
+    printf 'devin plugin installed: %s\n' "$source"
+  else
+    printf 'devin plugin skipped: install failed for %s\n' "$source"
+  fi
+  return 0
+}
+
+step_agents() {
+  git -C "$DOTFILES" submodule update --init
+
+  AGENTS_CHANGED=()
+  install_rendered_agents claude "$HOME/.claude/rules/agents.md"
+  install_rendered_agents codex "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"
+  install_rendered_agents grok "${GROK_HOME:-$HOME/.grok}/AGENTS.md"
+  install_rendered_agents opencode "$HOME/.config/opencode/AGENTS.md"
+  install_rendered_agents pi "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/AGENTS.md"
+  install_rendered_agents devin-cloud "$DOTFILES/agents/devin-plugin/AGENTS.md"
+  install_rendered_agents devin "$HOME/.config/devin/AGENTS.md" devin-cloud
+
+  install_devin_plugin
+
+  local skill name link target dir
+  for skill in "$DOTFILES/agents/skills"/*; do
+    [[ -f "$skill/SKILL.md" ]] || continue
+    name="$(basename "$skill")"
+    link_path "$skill" "$HOME/.agents/skills/$name"
+    link_path "$skill" "$HOME/.claude/skills/$name"
+  done
+
+  for dir in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
+    [[ -d "$dir" ]] || continue
+    for link in "$dir"/*; do
+      [[ -L "$link" ]] || continue
+      target="$(readlink "$link")"
+      [[ "$target" == "$DOTFILES/agents/skills/"* ]] || continue
+      [[ -e "$target" ]] && continue
+      rm "$link"
+      printf 'pruned: %s\n' "$link"
+    done
+  done
+
+  if ((${#AGENTS_CHANGED[@]} > 0)) && [[ " ${AGENTS_CHANGED[*]} " == *" devin-cloud "* ]]; then
+    printf 'sync reminders:\n'
+    printf '%s\n' 'devin-cloud: commit and push agents/devin-plugin/AGENTS.md, then run: devin plugins update dotfiles-agents'
+  fi
 }
 
 step_ghostty() {
@@ -480,6 +875,8 @@ Manual follow-ups:
   permission to control apps (quitting them before upgrade).
 - Allow notifications for Script Editor; daily-update notifications appear
   under it.
+- After editing agents/AGENTS.template.md or agents/tools.tsv, rerun
+  ~/dotfiles/bootstrap.sh agents and follow its sync reminders.
 SUMMARY
 }
 
@@ -491,6 +888,7 @@ run_step() {
     packages) step_packages ;;
     shell) step_shell ;;
     link) step_link ;;
+    agents) step_agents ;;
     ghostty) step_ghostty ;;
     github) step_github ;;
     fonts) step_fonts ;;
@@ -504,7 +902,7 @@ run_step() {
 main() {
   local steps step
   if (($# == 0)); then
-    set -- preflight homebrew repo packages shell link ghostty github fonts dnscrypt daily summary
+    set -- preflight homebrew repo packages shell link agents ghostty github fonts dnscrypt daily summary
   fi
   steps=("$@")
   BOOTSTRAP_STEPS=("${steps[@]}")

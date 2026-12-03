@@ -1,0 +1,12 @@
+# dotfiles
+
+macOS (Apple silicon) dotfiles. `bootstrap.sh` runs idempotent steps (`./bootstrap.sh [step...]`); `bin/daily-update` sources it.
+
+## Agent instructions and skills
+
+- `agents/AGENTS.template.md` (template) and `agents/tools.tsv` (tool names per harness) are the source of truth for every harness's personal instructions. Never edit the generated copies: `~/.claude/rules/agents.md`, `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, `~/.config/opencode/AGENTS.md`, `~/.pi/agent/AGENTS.md`, `~/.config/devin/AGENTS.md` and `agents/devin-plugin/AGENTS.md`. They carry no header; `./bootstrap.sh agents` keeps each harness's last rendering in `~/.local/state/dotfiles/agents/` and replaces a generated copy without a backup only while it still matches, backing up anything else in the way.
+- Template syntax: `{{token}}` becomes the harness's column in `tools.tsv` (`-` means the harness has no such tool, so guard that line). Whole-line `<!-- @if claude codex devin devin-cloud grok opencode pi -->` and `<!-- @unless ... -->` (selecting harnesses NOT listed) blocks work with `<!-- @else -->` and `<!-- @endif -->`; they don't nest. Every other HTML comment outside code (inline, whole-line or multi-line) is stripped from the output, since harnesses may read comments; a line that held only comments leaves no blank line.
+- After changing either file, run `./bootstrap.sh agents` and commit the regenerated `agents/devin-plugin/AGENTS.md` together with the template change.
+- `./bootstrap.sh agents` reports whether the Devin Cloud plugin file changed. If it did, push the commit, then run `devin plugins update dotfiles-agents`. All other outputs are local only.
+- `devin-cloud` renders the plugin (loaded by Devin Cloud and the local Devin CLI). It leaves out `difft`, `yq`, the `.claude/worktrees` rule and the Installed CLI tools section, keeps the remaining Homebrew-tool rules behind a note that they apply only on macOS, replaces `gh` usage with Devin's GitHub integration and names no harness tools. Neither Devin output has the draft-PR rule, since drafts are a Devin.ai account setting. `~/.config/devin/AGENTS.md` holds only the lines `devin` gets but `devin-cloud` doesn't, so nothing loads twice. Keep every line inside an `@if`/`@unless` block a self-contained sentence.
+- Skills live in `agents/skills/<name>/SKILL.md` and are symlinked into `~/.agents/skills/` and `~/.claude/skills/`. Third-party skills are git submodules under `agents/vendor/` with a relative symlink in `agents/skills/`.

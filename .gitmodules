@@ -1,0 +1,3 @@
+[submodule "agents/vendor/jujutsu-skill"]
+	path = agents/vendor/jujutsu-skill
+	url = https://github.com/danverbraganza/jujutsu-skill.git
