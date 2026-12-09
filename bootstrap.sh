@@ -323,13 +323,12 @@ step_link() {
 }
 
 render_agents_md() {
-  local harness="$1" minus_harness="${2:-}"
+  local harness="$1"
   local tools="$DOTFILES/agents/tools.tsv"
   local template="$DOTFILES/agents/AGENTS.template.md"
 
   /usr/bin/awk \
     -v harness="$harness" \
-    -v minus_harness="$minus_harness" \
     -v toolsfile="$tools" \
     -v templatefile="$template" '
 function toolfail(message) {
@@ -486,9 +485,6 @@ FILENAME == toolsfile {
     if (!(harness in harness_column)) {
       toolfail("unknown harness " harness)
     }
-    if (minus_harness != "" && !(minus_harness in harness_column)) {
-      toolfail("unknown minus-harness " minus_harness)
-    }
     next
   }
   if (NF > 1) {
@@ -519,7 +515,6 @@ FILENAME == toolsfile {
       depth = 1
       in_else = 0
       selected_main = (marker == "unless")
-      selected_minus = (marker == "unless")
       count = split(inner, names, " ")
       for (i = 1; i <= count; i++) {
         if (!(names[i] in harness_column)) {
@@ -527,9 +522,6 @@ FILENAME == toolsfile {
         }
         if (names[i] == harness) {
           selected_main = (marker == "if")
-        }
-        if (names[i] == minus_harness) {
-          selected_minus = (marker == "if")
         }
       }
       next
@@ -544,7 +536,6 @@ FILENAME == toolsfile {
       }
       in_else = 1
       selected_main = !selected_main
-      selected_minus = !selected_minus
       next
     }
 
@@ -554,7 +545,6 @@ FILENAME == toolsfile {
       }
       depth = 0
       selected_main = 0
-      selected_minus = 0
       in_else = 0
       next
     }
@@ -579,26 +569,19 @@ FILENAME == toolsfile {
     }
   }
 
-  if (minus_harness == "") {
-    emit = (depth == 0 || selected_main)
-  } else {
-    emit = (depth != 0 && selected_main && !selected_minus)
-  }
+  emit = (depth == 0 || selected_main)
   rendered = scan_line(line)
   if (emit) {
     if (rendered ~ /^[ \t]*$/) {
       pending_blank = emitted_any
     } else {
-      if (pending_blank || (gap && emitted_any)) {
+      if (pending_blank) {
         print ""
       }
       print rendered
       emitted_any = 1
       pending_blank = 0
-      gap = 0
     }
-  } else if (minus_harness != "" && emitted_any) {
-    gap = 1
   }
 }
 END {
@@ -615,9 +598,9 @@ END {
 }
 
 install_rendered_agents() {
-  local harness="$1" dest="$2" minus_harness="${3:-}" tmp last
+  local harness="$1" dest="$2" tmp last
   tmp="$(mktemp "${TMPDIR:-/tmp}/agents-md.XXXXXX")"
-  if ! render_agents_md "$harness" "$minus_harness" >"$tmp"; then
+  if ! render_agents_md "$harness" >"$tmp"; then
     rm -f "$tmp"
     die "failed to render agents/AGENTS.template.md for $harness"
   fi
@@ -677,7 +660,7 @@ step_agents() {
   install_rendered_agents opencode "$HOME/.config/opencode/AGENTS.md"
   install_rendered_agents pi "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/AGENTS.md"
   install_rendered_agents devin-cloud "$DOTFILES/agents/devin-plugin/AGENTS.md"
-  install_rendered_agents devin "$HOME/.config/devin/AGENTS.md" devin-cloud
+  install_rendered_agents devin "$HOME/.config/devin/AGENTS.md"
 
   install_devin_plugin
 

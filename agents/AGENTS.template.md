@@ -68,6 +68,14 @@ When using `curl`, always pass `-f`, `-L` (unless the URL isn't HTTP/HTTPS or yo
 
 If I have manually approved fetching a page of a documentation site, you may fetch other pages on that same host without asking (this does not extend to other subdomains).
 
+Never fetch `api.github.com` or `github.com` URLs directly (e.g. with `curl` or a web fetch tool).
+<!-- @unless devin-cloud -->
+Use `gh`, or the tools of a GitHub MCP server or plugin if one is available (prefer those over `gh` unless you need functionality only `gh` has).
+<!-- @else -->
+Use your GitHub integration or MCP tools instead.
+<!-- @endif -->
+To inspect multiple files of a GitHub repository, consider a temporary `--depth 1` clone (deeper if needed) of its latest stable release tag or the version you need. If you suspect an upstream bug, search the repository's issues and PRs, including closed ones.
+
 ## Shell
 
 Prefer `jq` over `python3 -m json.tool`, `python3 -c 'import json, sys; ...'` or `node -e 'JSON.parse(require("fs").readFileSync(0, "utf8"))'`.
@@ -99,52 +107,26 @@ EOF
 <!-- @endif -->
 If a command you want to run repeatedly rejects your syntax, read its `--help` or `man` page, then search the web, instead of using trial and error.
 
+<!-- @unless devin-cloud -->
 ## Code review
 
 Any new feature, change or removal of a feature, or other big code change made before creating or updating a PR needs a round of code review. An unbiased reviewer with minimal context must do it, using the most capable model available at high effort or above (and at least medium thinking, if applicable), preferably guided by relevant skills.
+<!-- @endif -->
 <!-- @if pi -->
 You have no subagent tool, so run the reviewer as a fresh non-interactive process: `pi -p --no-session "<review prompt>"`.
 <!-- @endif -->
 <!-- @unless pi devin-cloud -->
 Run the reviewer as a subagent (`{{subagent}}`).
 <!-- @endif -->
-<!-- @if devin-cloud -->
-Run the reviewer as a subagent or a separate session.
-<!-- @endif -->
+<!-- @unless devin-cloud -->
 Implementations of review feedback go through the same review, recursively, until I'm satisfied or only trivial nits remain. Reviews should also compare the files the branch/PR diff touches with similar relevant files it doesn't: check out the branch and learn the overall directory layout to find and read them.
 
+<!-- @endif -->
 ## Dependencies
 
 When exploring registries (e.g. npm, PyPI, Maven Central, Bazel Central Registry, crates.io, Docker Hub) for third-party dependencies to add to the current project, compare candidates' version and update history, their record of CVE reports and how those were handled, and, if the homepage is a repository (GitHub, GitLab, etc.), the number of open issues and PRs and the rate at which they are created.
 
 To get information about a third-party package, prefer the package manager's own commands (e.g. `npm view`, `cargo info`, `docker search`). If I have manually approved fetching a page about a package on a registry site (e.g. Pulumi Registry, PyPI, npm, crates.io, Docker Hub), you may fetch other pages about that same package without asking (this does not extend to other packages by the same author).
-
-## Git and GitHub
-
-Prefix the names of git branches for GitHub PRs with `jason/`.
-
-Never fetch `api.github.com` or `github.com` URLs directly (e.g. with `curl` or a web fetch tool).
-<!-- @unless devin-cloud -->
-Use `gh`, or the tools of a GitHub MCP server or plugin if one is available (prefer those over `gh` unless you need functionality only `gh` has).
-<!-- @else -->
-Use your GitHub integration or MCP tools instead.
-<!-- @endif -->
-To inspect multiple files of a GitHub repository, consider a temporary `--depth 1` clone (deeper if needed) of its latest stable release tag or the version you need. If you suspect an upstream bug, search the repository's issues and PRs, including closed ones.
-
-When editing a PR branch, decide yourself, without asking me, whether to add commits or rewrite its existing ones. Add new atomic commits with detailed messages if any branch is based on it or will be (e.g. every PR of a stack you are building except the top one, even before the PRs above it exist). Otherwise, amend or fix up its commits with improved messages; pushing them then needs `--force-with-lease`.
-<!-- @unless devin-cloud -->
-Always ask me before pushing to a PR branch.
-<!-- @endif -->
-Stage individual file paths, never directories, `git add -A` or `git commit -a`, so untracked files and unrelated changes stay out. When amending or fixing up, put a change that only fixes a failing lint/build/test into the commit that introduced the failure. Check the current branch name before committing, amending or fixing up. Push commands must always name the remote branch.
-<!-- @unless devin-cloud -->
-If I approve a push, you may also update the PR description to match the changed features.
-<!-- @endif -->
-
-Whenever you change a PR description, fetch the current one first so you don't overwrite edits made since. Follow the repository's PR template if it has one (GitHub looks in `.github/`, the repository root and `docs/`, e.g. `.github/pull_request_template.md`), and put nothing before its first header. Describe the end result the changes achieve; mention implementation details only when they deliver quantifiable improvements. Never describe changes that exist only between two commits of the PR but not relative to the target branch. If you feel you have to because a later commit is a proposed alternative to an earlier one, that alternative could be its own PR (stacked or cherry-picked).
-
-<!-- @unless devin devin-cloud -->
-Always create GitHub PRs as drafts.
-<!-- @endif -->
 
 <!-- @unless devin-cloud -->
 ## Installed CLI tools
