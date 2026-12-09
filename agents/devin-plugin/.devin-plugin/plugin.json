@@ -1,3 +1,4 @@
 {
-  "name": "dotfiles-agents"
+  "name": "dotfiles-agents",
+  "platforms": ["cloud"]
 }

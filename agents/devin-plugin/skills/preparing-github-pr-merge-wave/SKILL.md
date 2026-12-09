@@ -1,6 +1,6 @@
 ---
 name: preparing-github-pr-merge-wave
-description: Use when coordinating multiple open GitHub pull requests to merge near the same time, especially when branches may conflict, form stacks, need rebasing, require independent review, have failing CI, or need ready, reviewer, and auto-merge updates.
+description: Use when coordinating multiple open GitHub pull requests to merge near the same time, especially when branches may conflict, form stacks, need rebasing, require independent review, have failing CI, or need ready, reviewer, and auto-merge updates. Also use when asked only to rebase specific PR numbers.
 argument-hint: "<PRs, branches, or ranges> [--review] [--ready] [--auto-merge] [--reviewer LOGIN ...]"
 allowed-tools: Bash, Read, Grep, Edit, Write, Task
 disable-model-invocation: true
@@ -32,6 +32,8 @@ Ranges select open PRs authored by the current `gh` user. Explicit foreign-autho
 Read [selection-and-topology.md](references/selection-and-topology.md) completely before selection, fetching, or rebasing. Read [execution-and-verification.md](references/execution-and-verification.md) completely before any mutation, review dispatch, push, or GitHub metadata update.
 
 ## Required workflow
+
+For rebase-only requests, keep PR bases and stack membership unchanged. Rebase, validate, and verify the selected PRs without doing independent reviews, fixing CI, or changing PR metadata.
 
 Copy and maintain this checklist:
 
