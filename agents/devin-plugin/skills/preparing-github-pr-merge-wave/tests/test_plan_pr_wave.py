@@ -5,29 +5,29 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta, timezone
 from pathlib import Path
-
+from unittest import mock
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "plan_pr_wave.py"
+SHARED = Path(__file__).resolve().parents[2] / "_shared"
 SKILL = Path(__file__).parents[1] / "SKILL.md"
 EXECUTION_REFERENCE = Path(__file__).parents[1] / "references" / "execution-and-verification.md"
 
 
 def load_planner():
-    spec = importlib.util.spec_from_file_location("plan_pr_wave", SCRIPT)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+    sys.path.insert(0, str(SHARED))
+    try:
+        import pr_planner
+
+        return pr_planner
+    finally:
+        sys.path.pop(0)
 
 
 def pr(
@@ -70,6 +70,9 @@ class SelectorTests(unittest.TestCase):
             pr(103, "later", "main", created="2026-08-12T06:59:59Z"),
             pr(104, "closed", "main", state="CLOSED"),
         ]
+
+    def test_bare_number_range_is_not_a_date_range(self):
+        self.assertEqual([100, 101], [pr.number for pr in self.m.resolve_selectors(["100..101"], self.prs, "alice")])
 
     def test_union_deduplicates_explicit_and_range_selectors(self):
         selected = self.m.resolve_selectors(
@@ -369,15 +372,15 @@ class CliTests(unittest.TestCase):
 
     def test_live_mode_fetches_file_patches_only_for_selected_prs(self):
         module = load_planner()
-        raw = [pr(1, "a", "main"), pr(2, "b", "main")]
+        raw = [pr(1, "a", "release/1"), pr(2, "b", "release/1")]
         for item in raw:
             item.pop("files")
             item["changedFiles"] = 0
         raw[0]["changedFiles"] = 1
         responses = {
             ("gh", "api", "user", "--jq", ".login"): "alice\n",
-            ("gh", "repo", "view", "--json", "nameWithOwner,viewerPermission"): json.dumps(
-                {"nameWithOwner": "acme/widgets", "viewerPermission": "WRITE"}
+            ("gh", "repo", "view", "--json", "nameWithOwner,viewerPermission,defaultBranchRef"): json.dumps(
+                {"nameWithOwner": "acme/widgets", "viewerPermission": "WRITE", "defaultBranchRef": {"name": "main"}}
             ),
             ("gh", "api", "graphql", "-F", "owner=acme", "-F", "name=widgets", "-f", "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequests(states: OPEN) { totalCount } } }"): json.dumps(
                 {"data": {"repository": {"pullRequests": {"totalCount": 2}}}}
@@ -388,6 +391,23 @@ class CliTests(unittest.TestCase):
             key = tuple(command)
             if key in responses:
                 return responses[key]
+            if command == [
+                "gh", "api", "repos/acme/widgets/pulls", "--method", "GET",
+                "-f", "state=all", "-f", "head=acme:release/1", "--paginate", "--slurp",
+            ]:
+                self.assertTrue(module._read_operation(command))
+                return json.dumps([[{"state": "closed", "node_id": "PR_parent",
+                                     "head": {"ref": "release/1", "repo": {"full_name": "acme/widgets"}}}]])
+            if command[-1] == f"query={module.FORCE_PUSH_QUERY}":
+                self.assertTrue(module._read_operation(command))
+                self.assertIn("id=PR_parent", command)
+                return json.dumps([
+                    {"data": {"node": {"timelineItems": {
+                        "nodes": [{"beforeCommit": {"oid": str(number) * 40}, "afterCommit": {"oid": "a" * 40}}],
+                        "pageInfo": {"hasNextPage": number == 1, "endCursor": str(number)},
+                    }}}}
+                    for number in (1, 2)
+                ])
             if command[:3] == ["gh", "pr", "list"]:
                 fields = command[command.index("--json") + 1]
                 self.assertNotIn("statusCheckRollup", fields)
@@ -404,11 +424,33 @@ class CliTests(unittest.TestCase):
         with mock.patch.object(module, "run_read_only", side_effect=fake_run), mock.patch.object(
             module, "_fetch_hydration_batch", side_effect=hydrate
         ):
-            viewer, repository, prs, permission = module.load_live(["1"])
+            viewer, repository, prs, permission, default_branch = module.load_live(["1"], classify_bases=True)
+        self.assertEqual("main", default_branch)
         self.assertEqual(("alice", "acme/widgets"), (viewer, repository))
         self.assertEqual("WRITE", permission)
         self.assertEqual("app.py", prs[0]["files"][0]["filename"])
+        self.assertEqual("pr-head", prs[0]["baseClassification"])
+        self.assertEqual([{"before": str(n) * 40, "after": "a" * 40} for n in (1, 2)], prs[0]["baseForcePushes"])
+        self.assertNotIn("baseClassification", prs[1])
         self.assertNotIn("files", prs[1])
+
+    def test_live_base_lookup_only_classifies_after_valid_paginated_response(self):
+        module = load_planner()
+        with mock.patch.object(module, "run_read_only", return_value="[[]]"):
+            self.assertEqual((None, None), module._classify_live_base("acme/widgets", "release/1", "main"))
+            self.assertEqual(("integration", None), module._classify_live_base("acme/widgets", "main", "main"))
+        with mock.patch.object(module, "run_read_only", return_value="[]"), self.assertRaisesRegex(
+            module.PlannerError, "invalid PR head lookup"
+        ):
+            module._classify_live_base("acme/widgets", "release/1", "main")
+
+    def test_force_push_history_without_all_pages_is_unavailable(self):
+        module = load_planner()
+        payload = [{"data": {"node": {"timelineItems": {
+            "nodes": [], "pageInfo": {"hasNextPage": True, "endCursor": "next"},
+        }}}}]
+        with mock.patch.object(module, "run_read_only", return_value=json.dumps(payload)):
+            self.assertIsNone(module._force_push_history("PR_parent"))
 
     def test_live_mode_rejects_incomplete_selected_pr_file_list(self):
         module = load_planner()
@@ -417,8 +459,8 @@ class CliTests(unittest.TestCase):
         raw[0]["changedFiles"] = 2
         responses = {
             ("gh", "api", "user", "--jq", ".login"): "alice\n",
-            ("gh", "repo", "view", "--json", "nameWithOwner,viewerPermission"): json.dumps(
-                {"nameWithOwner": "acme/widgets", "viewerPermission": "WRITE"}
+            ("gh", "repo", "view", "--json", "nameWithOwner,viewerPermission,defaultBranchRef"): json.dumps(
+                {"nameWithOwner": "acme/widgets", "viewerPermission": "WRITE", "defaultBranchRef": {"name": "main"}}
             ),
             ("gh", "api", "graphql", "-F", "owner=acme", "-F", "name=widgets", "-f", "query=query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { pullRequests(states: OPEN) { totalCount } } }"): json.dumps(
                 {"data": {"repository": {"pullRequests": {"totalCount": 1}}}}
@@ -475,6 +517,101 @@ class SkillDocumentationTests(unittest.TestCase):
         self.assertIn("batches of at most five", text)
         self.assertIn("splits only the failed batch recursively", text)
         self.assertIn("Never replace this with an all-open query", text)
+
+
+class DependencyGraphTests(unittest.TestCase):
+    def test_multi_parent_dag_and_transitive_reduction(self):
+        graph = load_planner().DependencyGraph(
+            [6, 5, 4, 3, 2, 1], [(1, 2), (2, 3), (4, 3), (1, 3), (6, 5)]
+        )
+        result = graph.to_dict()
+        self.assertEqual([1, 4, 6], result["sources"])
+        self.assertEqual([3, 5], result["sinks"])
+        self.assertEqual(3, result["in_degree"][3])
+        self.assertEqual(2, result["out_degree"][1])
+        self.assertEqual([1, 2, 4], result["ancestors"][3])
+        self.assertEqual([2, 3], result["descendants"][1])
+        self.assertEqual([[1, 2, 3, 4], [5, 6]], result["weakly_connected_components"])
+        self.assertEqual([(1, 2), (2, 3), (4, 3), (6, 5)], result["transitive_reduction"])
+        for parent, child in graph.edges:
+            order = result["topological_order"]
+            self.assertLess(order.index(parent), order.index(child))
+
+    def test_rejects_invalid_edges(self):
+        module = load_planner()
+        for edges, message in [([(1, 2), (2, 1)], "cycle"), ([(1, 1)], "cycle"), ([(1, 3)], "selected")]:
+            with self.subTest(edges=edges), self.assertRaisesRegex(module.GraphError, message):
+                module.DependencyGraph([1, 2], edges)
+
+
+class GitHubRetryTests(unittest.TestCase):
+    def test_hydration_splits_only_after_retries_are_exhausted(self):
+        module = load_planner()
+        items = [pr(1, "one", "main"), pr(2, "two", "main")]
+        for failure in ("HTTP 502", "timeout", "singleton HTTP 502", "HTTP 403"):
+            batches = []
+
+            def run(command, failure=failure, batches=batches, **_kwargs):
+                ids = [arg.removeprefix("ids[]=") for arg in command if arg.startswith("ids[]=")]
+                batches.append(ids)
+                if failure == "timeout" and len(ids) == 2:
+                    raise subprocess.TimeoutExpired(command, 60)
+                if failure == "HTTP 403" or failure.startswith("singleton") or len(ids) == 2:
+                    raise subprocess.CalledProcessError(1, command, stderr=f"gh: Bad Gateway ({failure.split('singleton ')[-1]})")
+                nodes = [item for item in items if item["id"] in ids]
+                return subprocess.CompletedProcess(command, 0, stdout=json.dumps({"data": {"nodes": nodes}}))
+
+            with self.subTest(failure=failure), mock.patch.object(module.subprocess, "run", side_effect=run), mock.patch.object(module, "sleep"):
+                if failure == "HTTP 403":
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        module.hydrate_selected_prs(items, module._fetch_hydration_batch)
+                    self.assertEqual([["PR_1", "PR_2"]], batches)
+                elif failure.startswith("singleton"):
+                    with self.assertRaisesRegex(module.PlannerError, "PR #1.*HTTP 502"):
+                        module.hydrate_selected_prs(items, module._fetch_hydration_batch)
+                    self.assertEqual([["PR_1", "PR_2"]] * 4 + [["PR_1"]] * 4, batches)
+                else:
+                    module.hydrate_selected_prs(items, module._fetch_hydration_batch)
+                    self.assertEqual([["PR_1", "PR_2"]] * 4 + [["PR_1"], ["PR_2"]], batches)
+
+    def test_write_methods_mutations_and_file_variables_never_spawn_gh(self):
+        module = load_planner()
+        commands = [
+            ["gh", "api", "--method", "POST", "user"],
+            ["gh", "api", "user", "-XDELETE"],
+            ["gh", "api", "graphql", "-f", "query=mutation { example }"],
+            ["gh", "api", "graphql", "-F", "ids[]=@path", "-f", f"query={module.HYDRATION_QUERY}"],
+        ]
+        with mock.patch.object(module.subprocess, "run") as run:
+            for command in commands:
+                with self.subTest(command=command), self.assertRaisesRegex(module.PlannerError, "refusing non-read-only"):
+                    module.run_read_only(command)
+            run.assert_not_called()
+
+    def test_retries_server_and_network_errors_then_returns_success(self):
+        module = load_planner()
+        command = ["gh", "api", "user", "--jq", ".login"]
+        with mock.patch.object(module.subprocess, "run", side_effect=[
+            subprocess.CalledProcessError(1, command, stderr="gh: Internal Server Error (HTTP 503)"),
+            subprocess.CalledProcessError(1, command, stderr="dial tcp: connection reset by peer"),
+            subprocess.TimeoutExpired(command, 60),
+            subprocess.CompletedProcess(command, 0, stdout="ok"),
+        ]) as run, mock.patch.object(module, "sleep") as sleep:
+            self.assertEqual("ok", module.run_read_only(command))
+        self.assertEqual(4, run.call_count)
+        self.assertEqual([mock.call(1), mock.call(2), mock.call(4)], sleep.call_args_list)
+
+    def test_exhaustion_and_non_retryable_failures(self):
+        module = load_planner()
+        command = ["gh", "api", "user", "--jq", ".login"]
+        for message, attempts in [("HTTP 500", 4), ("HTTP 403; connection timed out", 1), ("HTTP 429", 1), ("unknown", 1)]:
+            failure = subprocess.CalledProcessError(1, command, stderr=message)
+            with self.subTest(message=message), mock.patch.object(module.subprocess, "run", side_effect=failure) as run, mock.patch.object(module, "sleep") as sleep:
+                with self.assertRaises(subprocess.CalledProcessError) as raised:
+                    module.run_read_only(command)
+                self.assertIs(failure, raised.exception)
+                self.assertEqual(attempts, run.call_count)
+                self.assertEqual(attempts - 1, sleep.call_count)
 
 
 if __name__ == "__main__":

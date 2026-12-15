@@ -43,6 +43,7 @@ Merge-wave progress:
 - [ ] Expand selectors and approve foreign-authored PRs
 - [ ] Normalize external roots and existing stack membership
 - [ ] Fetch exact heads/root and resolve local divergence
+- [ ] Verify claimed dependency DAG with local static checks
 - [ ] Analyze overlaps and approve every nondeterministic order
 - [ ] Rebase and validate bottom-up
 - [ ] Complete independent reviews and feedback loops if requested
@@ -61,14 +62,17 @@ Merge-wave progress:
 
    Repeat `--selector`. Add `--repo OWNER/REPO` and `--timezone AREA/LOCATION` when needed. Treat its output as analysis, not authorization. `stack_membership_complete: false` is intentional: inspect stack membership separately with `gh stack` before mutation.
 
+   Static checks run with PR deltas staged over the destination HEAD in a disposable worktree; use `git diff --cached --check` for whitespace checks. Checks require Linux namespaces and libseccomp or macOS `sandbox-exec`. If isolation is unavailable, the verifier returns `dependency_verification.status: unavailable` and does not run checks.
+
 2. Resolve every gate before rewriting:
    - Foreign author: warn and ask whether to include; declining drops it.
    - Multiple external roots: ask to drop minority groups or include their connector paths. For a tie, first ask which root is canonical.
    - Ahead/diverged local PR branch: ask whether to preserve/replay local work, preserve it but use remote, drop the PR, or abort.
-   - Siblings needing linearization with no dependency-derived order: recommend an order with evidence, then require approval.
+   - Verify the claimed dependency DAG with `--check` as described in the topology reference. Separate code dependencies from current GitHub base edges: a stack for review convenience may contain independent sources.
+   - PRs needing linearization with no dependency-derived order: recommend an order with evidence, then require approval.
    - Existing stacks with unselected members: ask before inclusion or restructuring.
 
-3. Rebase the bottom PR onto the latest external root, then each descendant onto its rewritten parent. If a reviewed/fixed lower layer changes, cascade only its upstack descendants.
+3. Preserve existing stacks unless restructuring is approved. For an approved reshape, keep verified independent components separate when possible and use an approved topological linearization within each stack. Rebase the bottom PR onto the latest external root, then each descendant onto its rewritten parent. If a reviewed/fixed lower layer changes, cascade only its upstack descendants.
 
 4. When `--review` is requested, create one isolated worktree or jj workspace per PR before dispatching concurrent work. Independently review every exact PR head using fresh minimal context, the latest frontier model, and effort `max(current, high)`. Reviewers remain read-only. Apply fixes or feedback concurrently only in each PR's owning workspace and only after that PR and every base-side ancestor has finished review; independent components may proceed in parallel. Only the orchestrator may rebase, cascade, push, or relink shared branches. Re-review every rewritten head.
 
@@ -90,7 +94,7 @@ Merge-wave progress:
 | Foreign-authored explicit PR | Ask permission; inclusion does not imply branch write access |
 | Minority external root | Drop group or include connector path only after user choice |
 | Local branch diverged | Preserve; never silently merge, reset, or overwrite |
-| Siblings share a base | Linearize; approve order when dependencies do not decide it |
+| A component needs a stack | Use a topological linearization; approve order when dependencies do not decide it |
 | Overlapping hunks | Confirm with disposable merge/rebase simulation |
 | Lower PR changes | Rebase and invalidate every changed descendant result |
 | Push lease fails | Stop, fetch, preserve concurrent work, recompute |
@@ -117,7 +121,7 @@ All indicate a violated safety gate. Preserve state and return to the applicable
 | “Release cutoff is close.” | Time pressure changes reporting cadence, not ownership, divergence, order, lease, review, or CI gates. |
 | “This branch is probably just stale.” | Ahead and divergent refs can contain unpublished user work; ask before choosing a source of truth. |
 | “The graph has an obvious majority.” | The user decides whether minority PRs are dropped or connected. |
-| “Disjoint siblings need no stack.” | A GitHub stack cannot represent in-degree greater than one; siblings still need a linear order. |
+| “Each GitHub base is a code dependency.” | Verify PRs independently of review-stack placement. GitHub stacks express a linearization, not arbitrary in-degree. |
 | “The rebase was clean, so conflict analysis is unnecessary.” | Semantic conflicts and later merge order still require diff and test validation. |
 | “`gh stack push` is safe enough.” | It is lease-protected but non-atomic; verify every branch and handle partial success explicitly. |
 | “Review passed before the cascade.” | A result belongs to an exact head SHA; a rewritten head requires fresh validation. |

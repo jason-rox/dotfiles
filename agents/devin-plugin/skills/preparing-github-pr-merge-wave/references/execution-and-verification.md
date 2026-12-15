@@ -10,7 +10,7 @@
 
 ## Rebase and stack publication
 
-1. Reconfirm the external-root OID and every remote head lease.
+1. Reconfirm the external-root OID and every remote head lease. Start from the verified dependency DAG and the approved stack layout; for rebase-only work keep the existing base graph.
 2. Rebase the bottom unique commit range onto the external root, then cascade each descendant onto its newly rewritten parent. Preserve parent-relative intent with range-diff and patch-equivalence checks.
 3. Resolve mechanical conflicts using source context and tests. Ask when alternatives encode different product behavior.
 4. Validate each parent-relative diff and the integrated top. Run repository-prescribed focused and broad tests.
