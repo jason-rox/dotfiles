@@ -1,9 +1,5 @@
 # Personal agent instructions
 
-<!-- @if devin-cloud -->
-Rules that rely on Homebrew tools (`rg`, `fd`, `jq`) apply only when `uname -s` prints `Darwin`. On other systems, use the tools that are installed instead.
-<!-- @endif -->
-
 ## Workspace
 
 Don't write temporary docs or intermediate output for your own reference in the root of the current workspace, where they could end up in the git staging area. Use the scratch space your harness provides, `$TMPDIR` or `/tmp`.
@@ -36,7 +32,11 @@ Prefer the `{{glob}}` tool over `find` or `ls -R` for finding files by name.
 <!-- @if claude devin grok opencode -->
 Prefer the `{{grep}}` tool over `grep` or `git grep` for searching file contents.
 <!-- @endif -->
+<!-- @unless devin-cloud -->
 When searching from the shell, use `fd` instead of `find` and `rg` instead of `grep`/`git grep`. Both use Rust regex syntax and skip hidden and gitignored paths by default (`fd -HI` and `rg -uu` include them).
+<!-- @else -->
+When searching from the shell, use `rg` instead of `grep`/`git grep`. It uses Rust regex syntax and skips hidden and gitignored paths by default (`rg -uu` includes them).
+<!-- @endif -->
 
 <!-- @if codex -->
 When reading files from the shell, pass the file as an argument (e.g. `sed -n '1,200p' file`, `head -n 50 file`) instead of piping `cat file` into another command.

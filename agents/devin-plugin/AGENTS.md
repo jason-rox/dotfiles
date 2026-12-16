@@ -1,7 +1,5 @@
 # Personal agent instructions
 
-Rules that rely on Homebrew tools (`rg`, `fd`, `jq`) apply only when `uname -s` prints `Darwin`. On other systems, use the tools that are installed instead.
-
 ## Workspace
 
 Don't write temporary docs or intermediate output for your own reference in the root of the current workspace, where they could end up in the git staging area. Use the scratch space your harness provides, `$TMPDIR` or `/tmp`.
@@ -14,7 +12,7 @@ When using absolute paths, know whether you are in a git worktree. If you are, u
 
 ## Files and search
 
-When searching from the shell, use `fd` instead of `find` and `rg` instead of `grep`/`git grep`. Both use Rust regex syntax and skip hidden and gitignored paths by default (`fd -HI` and `rg -uu` include them).
+When searching from the shell, use `rg` instead of `grep`/`git grep`. It uses Rust regex syntax and skips hidden and gitignored paths by default (`rg -uu` includes them).
 
 Prefer your file-reading and file-editing tools over `cat`, `sed -n`, `awk`, shell redirection, `echo`, `sed -i` or heredocs.
 
