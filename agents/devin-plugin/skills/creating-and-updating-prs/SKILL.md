@@ -2,20 +2,13 @@
 name: creating-and-updating-prs
 description: >-
   Use before creating, pushing to, retargeting, merging, editing the title or
-  description of, or handling review feedback on a PR, including code review
-  before creating or updating one. Not needed just to read or analyze PRs,
-  even if you check them out, edit locally, run tests, or deploy previews or
-  dev environments. For requests that only name PRs to rebase, use
-  preparing-github-pr-merge-wave instead.
+  description of, or handling review feedback on a PR. Not needed just to read
+  or analyze PRs, even if you check them out, edit locally, run tests, or
+  deploy previews or dev environments. For requests that only name PRs to
+  rebase, use preparing-github-pr-merge-wave instead.
 ---
 
 # Creating and updating PRs
-
-## Code review
-
-Any new feature, change or removal of a feature, or other big code change made before creating or updating a PR needs a round of code review. An unbiased reviewer with minimal context must do it, using the most capable model available at high effort or above (and at least medium thinking, if applicable), preferably guided by relevant skills.
-Run the reviewer as a subagent or a separate session.
-Implementations of review feedback go through the same review, recursively, until I'm satisfied or only trivial nits remain. Reviews should also compare the files the branch/PR diff touches with similar relevant files it doesn't: check out the branch and learn the overall directory layout to find and read them.
 
 ## Git and GitHub
 
@@ -83,7 +76,7 @@ If an owner is archived, errored or unresponsive for a day, its parent replaces 
 ### Changing a PR you don't own
 
 1. **Open an amendment.** A dedicated child opens a PR into the target's branch from `jason/pr-<target>-<slug>`, with the markers and no reviewers or mentions. The child owns this PR.
-2. **Get it reviewed.** Every amendment needs the independent review above before you notify the target owner. The reviewer reports only to its creator and does nothing on GitHub.
+2. **Get it reviewed.** Every amendment needs the independent code review from your personal instructions before you notify the target owner. The reviewer reports only to its creator and does nothing on GitHub.
    - Fix the reviewer's feedback on your branch until it approves.
    - Wait for the review bots (e.g. Cursor Bugbot, Devin Review) to finish on the current head SHA. Address every unresolved thread: get a fix onto the branch or reply explaining why no change is needed, then resolve it as below.
    - Then add `Attestation: head <SHA>; independently reviewed by <URL>; approved after <N> rounds; all feedback addressed; no unresolved review threads.`
@@ -124,6 +117,7 @@ If an owner is archived, errored or unresponsive for a day, its parent replaces 
 - As owner, handle human comments, Devin Review findings, and comments from bots your org allows. Repository rules decide which ones need a change.
 - On a PR that isn't a review-fix, group feedback by root cause. Each group that needs a change gets a short-lived child that opens a review-fix. Reply on each thread with the review-fix PR, or explain why no change is needed.
 - On a review-fix, fix feedback directly on your branch. Review-fixes never target review-fixes.
+- Your personal instructions set a stricter bar for rebutting human feedback. When they call for asking me and I didn't prompt your session directly, send the question and the thread link to your parent. Each parent forwards it up without deciding it, until the top-level coordinator asks me and relays my decision back down. Don't reply on or resolve the thread before then.
 - Never bulk-resolve review threads, even when resolution is required to merge. For each unresolved thread, verify the current head addresses it or that a reply explains why no change is needed before resolving it. Otherwise address it first. Outdated is not addressed.
 
 ### Merging, stacks and archiving

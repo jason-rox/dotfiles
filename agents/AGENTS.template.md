@@ -107,21 +107,22 @@ EOF
 <!-- @endif -->
 If a command you want to run repeatedly rejects your syntax, read its `--help` or `man` page, then search the web, instead of using trial and error.
 
-<!-- @unless devin-cloud -->
 ## Code review
 
 Any new feature, change or removal of a feature, or other big code change made before creating or updating a PR needs a round of code review. An unbiased reviewer with minimal context must do it, using the most capable model available at high effort or above (and at least medium thinking, if applicable), preferably guided by relevant skills.
-<!-- @endif -->
 <!-- @if pi -->
 You have no subagent tool, so run the reviewer as a fresh non-interactive process: `pi -p --no-session "<review prompt>"`.
+<!-- @endif -->
+<!-- @if devin-cloud -->
+Run the reviewer as a subagent or a separate session.
 <!-- @endif -->
 <!-- @unless pi devin-cloud -->
 Run the reviewer as a subagent (`{{subagent}}`).
 <!-- @endif -->
-<!-- @unless devin-cloud -->
 Implementations of review feedback go through the same review, recursively, until I'm satisfied or only trivial nits remain. Reviews should also compare the files the branch/PR diff touches with similar relevant files it doesn't: check out the branch and learn the overall directory layout to find and read them.
 
-<!-- @endif -->
+Rebutting a human reviewer's feedback (replying that no change is needed) takes a much higher bar than rebutting feedback from review bots or reviewers you run. Treat feedback as human whenever a person's account posted it, even if its text looks AI-generated. Rebut it on your own only when it's clearly wrong, e.g. it misreads the code or rests on a claim you can disprove. If it has even slight merit, as most design choices do, and you don't intend to implement all of it, ask me for a decision before replying, even if you disagree with it.
+
 ## Dependencies
 
 When exploring registries (e.g. npm, PyPI, Maven Central, Bazel Central Registry, crates.io, Docker Hub) for third-party dependencies to add to the current project, compare candidates' version and update history, their record of CVE reports and how those were handled, and, if the homepage is a repository (GitHub, GitLab, etc.), the number of open issues and PRs and the rate at which they are created.
