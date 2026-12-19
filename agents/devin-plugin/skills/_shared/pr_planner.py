@@ -659,9 +659,7 @@ def _read_operation(command: Sequence[str]) -> bool:
             return False
 
 
-def run_read_only(command: Sequence[str]) -> str:
-    if not _read_operation(command):
-        raise PlannerError("refusing non-read-only command: not a supported GitHub read operation")
+def run_gh(command: Sequence[str]) -> str:
     for attempt in range(GH_ATTEMPTS):
         try:
             return subprocess.run(
@@ -679,6 +677,12 @@ def run_read_only(command: Sequence[str]) -> str:
             if attempt == GH_ATTEMPTS - 1:
                 raise
         sleep(2**attempt)
+
+
+def run_read_only(command: Sequence[str]) -> str:
+    if not _read_operation(command):
+        raise PlannerError("refusing non-read-only command: not a supported GitHub read operation")
+    return run_gh(command)
 
 
 def _can_split_hydration(error: subprocess.SubprocessError) -> bool:

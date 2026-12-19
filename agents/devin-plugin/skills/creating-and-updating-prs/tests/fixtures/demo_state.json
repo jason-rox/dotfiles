@@ -1,0 +1,45 @@
+{
+  "repository": "acme/widgets",
+  "title": "Coordinator widgets c0: Retry queue",
+  "coordinator": "https://app.devin.ai/sessions/coordinator-c0",
+  "pullRequests": [
+    {
+      "number": 101,
+      "readyAtHead": "0000065",
+      "managedBy": "https://app.devin.ai/sessions/child-101"
+    },
+    {
+      "number": 102,
+      "readyAtHead": "aaaaaaa",
+      "dependsOn": [
+        101
+      ],
+      "managedBy": "https://app.devin.ai/sessions/child-102",
+      "note": "Needs your decision on retry cancellation semantics before continuing: https://github.com/acme/widgets/pull/102#discussion_r1"
+    },
+    {
+      "number": 103,
+      "readyAtHead": "0000067",
+      "managedBy": "https://app.devin.ai/sessions/child-103"
+    },
+    {
+      "number": 104,
+      "dependsOn": [
+        102,
+        103
+      ],
+      "managedBy": "https://app.devin.ai/sessions/child-104"
+    },
+    {
+      "number": 105,
+      "readyAtHead": "0000069",
+      "dependsOn": [],
+      "testFocused": true,
+      "managedBy": "https://app.devin.ai/sessions/child-105"
+    },
+    {
+      "number": 106,
+      "readyAtHead": "000006a"
+    }
+  ]
+}

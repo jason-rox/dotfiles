@@ -1,0 +1,869 @@
+{
+  "pullRequests": [
+    {
+      "number": 101,
+      "url": "https://github.com/acme/widgets/pull/101",
+      "title": "retry queue foundations and persistence",
+      "body": "",
+      "state": "OPEN",
+      "isDraft": false,
+      "headRefName": "feature/retry-foundation",
+      "headRefOid": "0000065000000000000000000000000000000000",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BEHIND",
+      "reviewDecision": "APPROVED",
+      "commits": {
+        "nodes": [
+          {
+            "commit": {
+              "statusCheckRollup": {
+                "state": "SUCCESS"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "nodes": [
+          {
+            "path": "src/retry/queue.py",
+            "additions": 180,
+            "deletions": 20,
+            "changeType": "MODIFIED"
+          },
+          {
+            "path": "tests/retry/test_queue.py",
+            "additions": 90,
+            "deletions": 4,
+            "changeType": "MODIFIED"
+          },
+          {
+            "path": "uv.lock",
+            "additions": 20,
+            "deletions": 18,
+            "changeType": "MODIFIED"
+          }
+        ],
+        "totalCount": 3,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviewThreads": {
+        "nodes": [
+          {
+            "isResolved": true,
+            "comments": {
+              "totalCount": 1,
+              "nodes": [
+                {
+                  "author": {
+                    "__typename": "User",
+                    "login": "reviewer"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "isResolved": false,
+            "comments": {
+              "totalCount": 1,
+              "nodes": [
+                {
+                  "author": {
+                    "__typename": "User",
+                    "login": "copilot"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "totalCount": 2,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "comments": {
+        "nodes": [
+          {
+            "author": {
+              "__typename": "User",
+              "login": "maintainer"
+            }
+          }
+        ],
+        "totalCount": 1,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviews": {
+        "nodes": [
+          {
+            "author": {
+              "__typename": "User",
+              "login": "reviewer"
+            },
+            "body": "Mostly good"
+          }
+        ],
+        "totalCount": 1,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "headRepository": {
+        "nameWithOwner": "acme/widgets"
+      },
+      "baseRefOid": "000000000000000000000000000000000000044d"
+    },
+    {
+      "number": 102,
+      "url": "https://github.com/acme/widgets/pull/102",
+      "title": "Expose retry policy through the public API",
+      "body": "",
+      "state": "OPEN",
+      "isDraft": false,
+      "headRefName": "feature/retry-api",
+      "headRefOid": "0000066000000000000000000000000000000000",
+      "baseRefName": "feature/retry-foundation",
+      "mergeable": "CONFLICTING",
+      "mergeStateStatus": "DIRTY",
+      "reviewDecision": "CHANGES_REQUESTED",
+      "commits": {
+        "nodes": [
+          {
+            "commit": {
+              "statusCheckRollup": {
+                "state": "FAILURE"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "nodes": [
+          {
+            "path": "src/api/retry.py",
+            "additions": 140,
+            "deletions": 12,
+            "changeType": "MODIFIED"
+          },
+          {
+            "path": "api/generated/client_pb2.py",
+            "additions": 240,
+            "deletions": 200,
+            "changeType": "MODIFIED"
+          },
+          {
+            "path": "tests/api/test_retry.py",
+            "additions": 70,
+            "deletions": 2,
+            "changeType": "MODIFIED"
+          }
+        ],
+        "totalCount": 3,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviewThreads": {
+        "nodes": [
+          {
+            "isResolved": false,
+            "comments": {
+              "totalCount": 5,
+              "nodes": [
+                {
+                  "author": {
+                    "__typename": "User",
+                    "login": "human-reviewer"
+                  }
+                },
+                {
+                  "author": {
+                    "__typename": "User",
+                    "login": "copilot"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "totalCount": 1,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "comments": {
+        "nodes": [
+          {
+            "author": {
+              "__typename": "Bot",
+              "login": "devin[bot]"
+            }
+          },
+          {
+            "author": {
+              "__typename": "User",
+              "login": "maintainer"
+            }
+          },
+          {
+            "author": {
+              "__typename": "User",
+              "login": "reviewer"
+            }
+          }
+        ],
+        "totalCount": 3,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviews": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "headRepository": {
+        "nameWithOwner": "acme/widgets"
+      },
+      "baseRefOid": "000000000000000000000000000000000000044e"
+    },
+    {
+      "number": 103,
+      "url": "https://github.com/acme/widgets/pull/103",
+      "title": "Add retry controls to the operations console",
+      "body": "",
+      "state": "OPEN",
+      "isDraft": false,
+      "headRefName": "feature/retry-ui",
+      "headRefOid": "0000067000000000000000000000000000000000",
+      "baseRefName": "feature/retry-foundation",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "commits": {
+        "nodes": [
+          {
+            "commit": {
+              "statusCheckRollup": {
+                "state": "PENDING"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "nodes": [
+          {
+            "path": "web/src/retry-controls.tsx",
+            "additions": 210,
+            "deletions": 18,
+            "changeType": "MODIFIED"
+          },
+          {
+            "path": "web/src/retry-controls.test.tsx",
+            "additions": 96,
+            "deletions": 0,
+            "changeType": "MODIFIED"
+          },
+          {
+            "path": "web/package-lock.json",
+            "additions": 80,
+            "deletions": 70,
+            "changeType": "MODIFIED"
+          }
+        ],
+        "totalCount": 3,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviewThreads": {
+        "nodes": [
+          {
+            "isResolved": true,
+            "comments": {
+              "totalCount": 1,
+              "nodes": [
+                {
+                  "author": {
+                    "__typename": "User",
+                    "login": "designer"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "totalCount": 1,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "comments": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviews": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "headRepository": {
+        "nameWithOwner": "acme/widgets"
+      },
+      "baseRefOid": "000000000000000000000000000000000000044f"
+    },
+    {
+      "number": 104,
+      "url": "https://github.com/acme/widgets/pull/104",
+      "title": "Wire retry policy end to end",
+      "body": "",
+      "state": "OPEN",
+      "isDraft": true,
+      "headRefName": "feature/retry-integration",
+      "headRefOid": "0000068000000000000000000000000000000000",
+      "baseRefName": "main",
+      "mergeable": "UNKNOWN",
+      "mergeStateStatus": "BLOCKED",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "commits": {
+        "nodes": [
+          {
+            "commit": {
+              "statusCheckRollup": {
+                "state": "EXPECTED"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "nodes": [
+          {
+            "path": "src/service.py",
+            "additions": 80,
+            "deletions": 10,
+            "changeType": "MODIFIED"
+          },
+          {
+            "path": "tests/test_service.py",
+            "additions": 44,
+            "deletions": 3,
+            "changeType": "MODIFIED"
+          }
+        ],
+        "totalCount": 2,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviewThreads": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "comments": {
+        "nodes": [
+          {
+            "author": null
+          }
+        ],
+        "totalCount": 1,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviews": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "headRepository": {
+        "nameWithOwner": "acme/widgets"
+      },
+      "baseRefOid": "0000000000000000000000000000000000000450"
+    },
+    {
+      "number": 105,
+      "url": "https://github.com/acme/widgets/pull/105",
+      "title": "test: cover retry backoff edge cases",
+      "body": "",
+      "state": "OPEN",
+      "isDraft": false,
+      "headRefName": "feature/retry-tests",
+      "headRefOid": "0000069000000000000000000000000000000000",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
+      "reviewDecision": "APPROVED",
+      "commits": {
+        "nodes": [
+          {
+            "commit": {
+              "statusCheckRollup": {
+                "state": "SUCCESS"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "nodes": [
+          {
+            "path": "tests/retry/test_backoff.py",
+            "additions": 150,
+            "deletions": 8,
+            "changeType": "MODIFIED"
+          },
+          {
+            "path": "tests/retry/fixtures/backoff.snap",
+            "additions": 20,
+            "deletions": 1,
+            "changeType": "MODIFIED"
+          }
+        ],
+        "totalCount": 2,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviewThreads": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "comments": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviews": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "headRepository": {
+        "nameWithOwner": "acme/widgets"
+      },
+      "baseRefOid": "0000000000000000000000000000000000000451"
+    },
+    {
+      "number": 106,
+      "url": "https://github.com/acme/widgets/pull/106",
+      "title": "Document the retry queue rollout",
+      "body": "",
+      "state": "MERGED",
+      "isDraft": false,
+      "headRefName": "feature/retry-docs",
+      "headRefOid": "000006a000000000000000000000000000000000",
+      "baseRefName": "main",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
+      "reviewDecision": "APPROVED",
+      "commits": {
+        "nodes": [
+          {
+            "commit": {
+              "statusCheckRollup": {
+                "state": "SUCCESS"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "nodes": [
+          {
+            "path": "docs/retry.md",
+            "additions": 80,
+            "deletions": 0,
+            "changeType": "MODIFIED"
+          }
+        ],
+        "totalCount": 1,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviewThreads": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "comments": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviews": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "headRepository": {
+        "nameWithOwner": "acme/widgets"
+      },
+      "baseRefOid": "0000000000000000000000000000000000000452"
+    },
+    {
+      "number": 201,
+      "url": "https://github.com/acme/widgets/pull/201",
+      "title": "fix retry API review comments",
+      "body": "Owner session: https://app.devin.ai/sessions/owner-102 depth 1 review-fix\nAmends: https://github.com/acme/widgets/pull/102\nAttestation: head 00000c9000000000000000000000000000000000",
+      "state": "OPEN",
+      "isDraft": false,
+      "headRefName": "fix/retry-api-review",
+      "headRefOid": "00000c9000000000000000000000000000000000",
+      "baseRefName": "feature/retry-api",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
+      "reviewDecision": "APPROVED",
+      "commits": {
+        "nodes": [
+          {
+            "commit": {
+              "statusCheckRollup": {
+                "state": "SUCCESS"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "nodes": [
+          {
+            "path": "src/api/retry.py",
+            "additions": 22,
+            "deletions": 8,
+            "changeType": "MODIFIED"
+          },
+          {
+            "path": "tests/api/test_retry.py",
+            "additions": 18,
+            "deletions": 1,
+            "changeType": "MODIFIED"
+          }
+        ],
+        "totalCount": 2,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviewThreads": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "comments": {
+        "nodes": [
+          {
+            "author": {
+              "__typename": "User",
+              "login": "maintainer"
+            }
+          }
+        ],
+        "totalCount": 1,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviews": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "headRepository": {
+        "nameWithOwner": "acme/widgets"
+      },
+      "baseRefOid": "00000000000000000000000000000000000004b1"
+    },
+    {
+      "number": 202,
+      "url": "https://github.com/acme/widgets/pull/202",
+      "title": "Address console copy feedback",
+      "body": "Owner session: https://app.devin.ai/sessions/owner-103 depth 1\nAmends: https://github.com/acme/widgets/pull/103\nAttestation: head eeeeeee",
+      "state": "OPEN",
+      "isDraft": false,
+      "headRefName": "fix/retry-ui-copy",
+      "headRefOid": "00000ca000000000000000000000000000000000",
+      "baseRefName": "feature/retry-ui",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "UNSTABLE",
+      "reviewDecision": "CHANGES_REQUESTED",
+      "commits": {
+        "nodes": [
+          {
+            "commit": {
+              "statusCheckRollup": {
+                "state": "FAILURE"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "nodes": [
+          {
+            "path": "web/src/retry-controls.tsx",
+            "additions": 14,
+            "deletions": 6,
+            "changeType": "MODIFIED"
+          }
+        ],
+        "totalCount": 1,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviewThreads": {
+        "nodes": [
+          {
+            "isResolved": false,
+            "comments": {
+              "totalCount": 1,
+              "nodes": [
+                {
+                  "author": {
+                    "__typename": "User",
+                    "login": "designer"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "totalCount": 1,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "comments": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviews": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "headRepository": {
+        "nameWithOwner": "acme/widgets"
+      },
+      "baseRefOid": "00000000000000000000000000000000000004b2"
+    },
+    {
+      "number": 203,
+      "url": "https://github.com/acme/widgets/pull/203",
+      "title": "review-fix for console copy amendment",
+      "body": "Owner session: https://app.devin.ai/sessions/owner-202 depth 2 review-fix\nAmends: https://github.com/acme/widgets/pull/202\nAttestation: head 00000cb000000000000000000000000000000000",
+      "state": "OPEN",
+      "isDraft": false,
+      "headRefName": "fix/retry-ui-copy-review",
+      "headRefOid": "00000cb000000000000000000000000000000000",
+      "baseRefName": "fix/retry-ui-copy",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "CLEAN",
+      "reviewDecision": "APPROVED",
+      "commits": {
+        "nodes": [
+          {
+            "commit": {
+              "statusCheckRollup": {
+                "state": "SUCCESS"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "nodes": [
+          {
+            "path": "web/src/retry-controls.tsx",
+            "additions": 4,
+            "deletions": 2,
+            "changeType": "MODIFIED"
+          },
+          {
+            "path": "web/src/retry-controls.test.tsx",
+            "additions": 12,
+            "deletions": 0,
+            "changeType": "MODIFIED"
+          }
+        ],
+        "totalCount": 2,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviewThreads": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "comments": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviews": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "headRepository": {
+        "nameWithOwner": "acme/widgets"
+      },
+      "baseRefOid": "00000000000000000000000000000000000004b3"
+    },
+    {
+      "number": 204,
+      "url": "https://github.com/acme/widgets/pull/204",
+      "title": "Correct queue accounting edge case",
+      "body": "Owner session: https://app.devin.ai/sessions/owner-101 depth 1\nAmends: https://github.com/acme/widgets/pull/101",
+      "state": "OPEN",
+      "isDraft": false,
+      "headRefName": "fix/retry-accounting",
+      "headRefOid": "00000cc000000000000000000000000000000000",
+      "baseRefName": "feature/retry-foundation",
+      "mergeable": "MERGEABLE",
+      "mergeStateStatus": "BLOCKED",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "commits": {
+        "nodes": [
+          {
+            "commit": {
+              "statusCheckRollup": {
+                "state": "PENDING"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "nodes": [
+          {
+            "path": "src/retry/queue.py",
+            "additions": 30,
+            "deletions": 4,
+            "changeType": "MODIFIED"
+          }
+        ],
+        "totalCount": 1,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviewThreads": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "comments": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "reviews": {
+        "nodes": [],
+        "totalCount": 0,
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": null
+        }
+      },
+      "headRepository": {
+        "nameWithOwner": "acme/widgets"
+      },
+      "baseRefOid": "00000000000000000000000000000000000004b4"
+    }
+  ]
+}

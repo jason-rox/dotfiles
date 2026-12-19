@@ -46,6 +46,7 @@ Whenever you change a PR description, fetch the current one first so you don't o
 
 - Create every child with `notify_on_response=true`.
 - Each time you wake, read each PR's base, head, state and markers from GitHub before deciding anything.
+- Keep the [PR dashboard](references/pr-dashboard.md) current: re-render it each time you wake and after any change to a PR, its readiness or its dependencies.
 - When you reshape a stack, tell each affected owner its new base. Each owner rebases and retargets its own PR.
 - You can only message your own descendants. Reach other sessions through a shared ancestor, or else with a PR comment.
 - Coordination comments start with `Devin`, never contain `(aside)`, and are never treated as review feedback.
