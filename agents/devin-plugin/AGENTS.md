@@ -52,6 +52,8 @@ Any new feature, change or removal of a feature, or other big code change made b
 Run the reviewer as a subagent or a separate session.
 Implementations of review feedback go through the same review, recursively, until I'm satisfied or only trivial nits remain. Reviews should also compare the files the branch/PR diff touches with similar relevant files it doesn't: check out the branch and learn the overall directory layout to find and read them.
 
+If at least three review rounds (not necessarily consecutive) raise the same non-minor concern or the same kind of non-minor issue in one area of the PR diff, the agent addressing the latest round should strongly consider rewriting or redesigning that area from scratch to avoid repeated review-fix cycles.
+
 Rebutting a human reviewer's feedback (replying that no change is needed) takes a much higher bar than rebutting feedback from review bots or reviewers you run. Treat feedback as human whenever a person's account posted it, even if its text looks AI-generated. Rebut it on your own only when it's clearly wrong, e.g. it misreads the code or rests on a claim you can disprove. If it has even slight merit, as most design choices do, and you don't intend to implement all of it, ask me for a decision before replying, even if you disagree with it.
 
 ## Dependencies
